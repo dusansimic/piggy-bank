@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "piggybank/v1/common.proto";
+
+// LimitService manages soft spending limits of envelopes.
+// All IDs must belong to the current user. Else NotFound.
+service LimitService {
+  // SetLimit creates or replaces the limit of one envelope for one period
+  // kind (and rolling_days).
+  // Errors: InvalidArgument (rolling_days outside 1..366, or set for a
+  // calendar period).
+  rpc SetLimit(SetLimitRequest) returns (SetLimitResponse);
+  // DeleteLimit deletes a limit.
+  rpc DeleteLimit(DeleteLimitRequest) returns (DeleteLimitResponse);
+  // ListLimitUsage returns limits with current spending.
+  rpc ListLimitUsage(ListLimitUsageRequest) returns (ListLimitUsageResponse);
+}
+
+// LimitUsage is a limit with spending in its current period.
+message LimitUsage {
+  string limit_id = 1;
+  string envelope_id = 2;
+  string account_id = 3;
+  LimitPeriod period = 4;
+  // Set only when period is LIMIT_PERIOD_ROLLING_DAYS.
+  int32 rolling_days = 5;
+  // Limit amount. Positive.
+  Money limit = 6;
+  // Spent in the current period. Positive. Can be above limit.
+  Money spent = 7;
+  // Current period start, inclusive "YYYY-MM-DD".
+  string start_on = 8;
+  // Current period end, inclusive "YYYY-MM-DD".
+  string end_on = 9;
+}
+
+message SetLimitRequest {
+  string envelope_id = 1;
+  LimitPeriod period = 2;
+  // 1..366. Required for LIMIT_PERIOD_ROLLING_DAYS, else must be 0.
+  int32 rolling_days = 3;
+  // Must be > 0.
+  int64 amount_minor = 4;
+}
+
+message SetLimitResponse {
+  LimitUsage usage = 1;
+}
+
+message DeleteLimitRequest {
+  string limit_id = 1;
+}
+
+message DeleteLimitResponse {}
+
+message ListLimitUsageRequest {
+  // Optional. Only limits of envelopes of this account.
+  string account_id = 1;
+}
+
+message ListLimitUsageResponse {
+  repeated LimitUsage usages = 1;
+}

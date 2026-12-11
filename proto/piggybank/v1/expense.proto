@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "google/protobuf/timestamp.proto";
+import "piggybank/v1/common.proto";
+
+// ExpenseService manages expenses (1..50 lines, each on one envelope).
+// All IDs must belong to the current user. Else NotFound.
+service ExpenseService {
+  // CreateExpense writes an expense and its ledger entries. Limits are soft:
+  // they never block this call.
+  // Errors: InvalidArgument (bad line index in the message; archived or
+  // duplicate envelope; line count outside 1..50).
+  rpc CreateExpense(CreateExpenseRequest) returns (CreateExpenseResponse);
+  // UpdateExpense replaces date, text and all lines in one transaction.
+  rpc UpdateExpense(UpdateExpenseRequest) returns (UpdateExpenseResponse);
+  // DeleteExpense deletes an expense and its ledger entries.
+  rpc DeleteExpense(DeleteExpenseRequest) returns (DeleteExpenseResponse);
+  // GetExpense returns one expense.
+  rpc GetExpense(GetExpenseRequest) returns (GetExpenseResponse);
+  // ListExpenses returns expenses, newest first, in pages.
+  rpc ListExpenses(ListExpensesRequest) returns (ListExpensesResponse);
+  // CheckLimits returns warnings for draft lines. Does not write.
+  rpc CheckLimits(CheckLimitsRequest) returns (CheckLimitsResponse);
+}
+
+// Expense is money that goes out. It has no single total: use subtotals.
+message Expense {
+  string id = 1;
+  string occurred_on = 2;
+  string description = 3;
+  string note = 4;
+  // Lines in order.
+  repeated ExpenseLineDetail lines = 5;
+  // One positive subtotal per currency, ordered by currency code.
+  repeated Money subtotals = 6;
+  // Set when a recurring expense generated this expense.
+  string recurring_expense_id = 7;
+  // Occurrence date "YYYY-MM-DD" of the recurring rule. Set with
+  // recurring_expense_id.
+  string occurrence_on = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message CreateExpenseRequest {
+  // "YYYY-MM-DD". Empty = today (user time zone). Future dates are allowed.
+  string occurred_on = 1;
+  // 1..200 characters.
+  string description = 2;
+  string note = 3;
+  // 1..50 lines. One envelope once.
+  repeated ExpenseLine lines = 4;
+}
+
+message CreateExpenseResponse {
+  Expense expense = 1;
+}
+
+message UpdateExpenseRequest {
+  string expense_id = 1;
+  string occurred_on = 2;
+  string description = 3;
+  string note = 4;
+  repeated ExpenseLine lines = 5;
+}
+
+message UpdateExpenseResponse {
+  Expense expense = 1;
+}
+
+message DeleteExpenseRequest {
+  string expense_id = 1;
+}
+
+message DeleteExpenseResponse {}
+
+message GetExpenseRequest {
+  string expense_id = 1;
+}
+
+message GetExpenseResponse {
+  Expense expense = 1;
+}
+
+message ListExpensesRequest {
+  // Optional inclusive date range "YYYY-MM-DD".
+  string from_on = 1;
+  string to_on = 2;
+  // Optional. Only expenses with a line on this account.
+  string account_id = 3;
+  // Optional. Only expenses with a line on this envelope.
+  string envelope_id = 4;
+  // Optional. Case-insensitive match on description and note.
+  string text = 5;
+  // 1..200. Default 50.
+  int32 page_size = 6;
+  // Value of next_page_token from the previous response. Empty = first page.
+  string page_token = 7;
+}
+
+message ListExpensesResponse {
+  repeated Expense expenses = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}
+
+message CheckLimitsRequest {
+  // Date of the draft expense. Empty = today (user time zone).
+  string occurred_on = 1;
+  // Draft lines. Lines with amount <= 0 or unknown envelopes are ignored.
+  repeated ExpenseLine lines = 2;
+  // Optional. Exclude this expense from the spent sums (when editing).
+  string expense_id = 3;
+}
+
+message CheckLimitsResponse {
+  // Only limits that the draft puts over the limit amount.
+  repeated LimitWarning warnings = 1;
+}

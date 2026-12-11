@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "piggybank/v1/common.proto";
+
+// SplitPresetService manages saved allocation rule sets per account.
+// All IDs must belong to the current user. Else NotFound.
+service SplitPresetService {
+  // ListSplitPresets returns all presets of an account.
+  rpc ListSplitPresets(ListSplitPresetsRequest) returns (ListSplitPresetsResponse);
+  // CreateSplitPreset creates a preset.
+  // Errors: InvalidArgument (name used, bad item).
+  rpc CreateSplitPreset(CreateSplitPresetRequest) returns (CreateSplitPresetResponse);
+  // UpdateSplitPreset replaces name, default flag and items.
+  rpc UpdateSplitPreset(UpdateSplitPresetRequest) returns (UpdateSplitPresetResponse);
+  // DeleteSplitPreset deletes a preset.
+  rpc DeleteSplitPreset(DeleteSplitPresetRequest) returns (DeleteSplitPresetResponse);
+}
+
+// SplitPreset is a saved allocation rule set of one account.
+message SplitPreset {
+  string id = 1;
+  string account_id = 2;
+  string name = 3;
+  // At most one preset per account is the default.
+  bool is_default = 4;
+  // Items in order.
+  repeated AllocationItem items = 5;
+}
+
+message ListSplitPresetsRequest {
+  string account_id = 1;
+}
+
+message ListSplitPresetsResponse {
+  repeated SplitPreset presets = 1;
+}
+
+message CreateSplitPresetRequest {
+  string account_id = 1;
+  // 1..100 characters, unique in the account.
+  string name = 2;
+  // Setting true clears the default flag of the other presets.
+  bool is_default = 3;
+  // 1..100 items. Envelopes of the account, not archived, each once.
+  repeated AllocationItem items = 4;
+}
+
+message CreateSplitPresetResponse {
+  SplitPreset preset = 1;
+}
+
+message UpdateSplitPresetRequest {
+  string preset_id = 1;
+  string name = 2;
+  bool is_default = 3;
+  repeated AllocationItem items = 4;
+}
+
+message UpdateSplitPresetResponse {
+  SplitPreset preset = 1;
+}
+
+message DeleteSplitPresetRequest {
+  string preset_id = 1;
+}
+
+message DeleteSplitPresetResponse {}

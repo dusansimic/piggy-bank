@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+// Shared types used by several services.
+//
+// Conventions:
+//   - IDs are UUID strings.
+//   - Business dates are "YYYY-MM-DD" strings (no time, no zone).
+//   - Audit times are google.protobuf.Timestamp.
+//   - Amounts in requests are positive int64 minor units (cents, para).
+//   - Amounts in responses are Money. They are signed where the value is a
+//     balance or a ledger value.
+//   - Max amount per value: 10^12 minor units. Max ratio weight: 1 000 000.
+
+// AccountKind is the kind of an account.
+enum AccountKind {
+  ACCOUNT_KIND_UNSPECIFIED = 0;
+  ACCOUNT_KIND_CASH = 1;
+  ACCOUNT_KIND_DEBIT = 2;
+  ACCOUNT_KIND_SAVINGS = 3;
+  ACCOUNT_KIND_INVESTMENT = 4;
+}
+
+// LimitPeriod is the period kind of an envelope limit.
+enum LimitPeriod {
+  LIMIT_PERIOD_UNSPECIFIED = 0;
+  // Calendar week. The first day comes from the user setting week_start.
+  LIMIT_PERIOD_WEEK = 1;
+  // Calendar month.
+  LIMIT_PERIOD_MONTH = 2;
+  // Calendar year.
+  LIMIT_PERIOD_YEAR = 3;
+  // Rolling window of N days. N is given in rolling_days (1..366).
+  LIMIT_PERIOD_ROLLING_DAYS = 4;
+}
+
+// RecurFreq is the frequency of a recurring expense.
+enum RecurFreq {
+  RECUR_FREQ_UNSPECIFIED = 0;
+  RECUR_FREQ_DAILY = 1;
+  RECUR_FREQ_WEEKLY = 2;
+  RECUR_FREQ_MONTHLY = 3;
+  RECUR_FREQ_YEARLY = 4;
+}
+
+// EntryKind is the kind of an activity (ledger) entry.
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_DEPOSIT = 1;
+  ENTRY_KIND_EXPENSE = 2;
+  ENTRY_KIND_TRANSFER = 3;
+  ENTRY_KIND_ADJUSTMENT = 4;
+}
+
+// UserRole is the role of a user.
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_USER = 1;
+  USER_ROLE_ADMIN = 2;
+}
+
+// Money is an amount in one currency.
+message Money {
+  // Amount in minor units. Signed in responses (negative = money out or debt).
+  int64 amount_minor = 1;
+  // ISO 4217 code, for example "EUR".
+  string currency_code = 2;
+}
+
+// Envelope is a named part of one account.
+message Envelope {
+  string id = 1;
+  string account_id = 2;
+  string name = 3;
+  // Palette token, for example "slate".
+  string color = 4;
+  int32 sort_order = 5;
+  bool archived = 6;
+  // Current balance. Can be negative (overspent).
+  Money balance = 7;
+}
+
+// ExpenseLine is one line of an expense in a request.
+message ExpenseLine {
+  string envelope_id = 1;
+  // Amount in minor units. Must be > 0. Currency is the currency of the
+  // account of the envelope.
+  int64 amount_minor = 2;
+}
+
+// ExpenseLineDetail is one line of an expense in a response.
+message ExpenseLineDetail {
+  string envelope_id = 1;
+  string account_id = 2;
+  // Positive amount in the currency of the account.
+  Money amount = 3;
+}
+
+// AllocationItem is one allocation rule for one envelope.
+message AllocationItem {
+  // Envelope of the deposit account. Each envelope is allowed once per list.
+  string envelope_id = 1;
+  oneof rule {
+    // Fixed amount in minor units. Must be > 0. Fixed items are paid first.
+    int64 fixed_minor = 2;
+    // Ratio weight, 1..1 000 000. Ratio items share the remainder.
+    // UI sends percent as basis points (12.5 % = 1250).
+    uint32 ratio_weight = 3;
+  }
+}
+
+// AllocationResultLine is one computed allocation line.
+message AllocationResultLine {
+  string envelope_id = 1;
+  // Allocated amount in minor units. Can be 0 in a preview.
+  int64 amount_minor = 2;
+}
+
+// LimitWarning tells that a draft expense puts an envelope over a limit.
+message LimitWarning {
+  string envelope_id = 1;
+  string limit_id = 2;
+  LimitPeriod period = 3;
+  // Set only when period is LIMIT_PERIOD_ROLLING_DAYS.
+  int32 rolling_days = 4;
+  // Limit amount in minor units.
+  int64 limit_minor = 5;
+  // Spent in the period, including the draft lines, in minor units.
+  int64 spent_after_minor = 6;
+  // Currency of the envelope account.
+  string currency_code = 7;
+}

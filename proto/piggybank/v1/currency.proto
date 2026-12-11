@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+// CurrencyService reads the ISO 4217 currency list.
+service CurrencyService {
+  // ListCurrencies returns all active currencies.
+  rpc ListCurrencies(ListCurrenciesRequest) returns (ListCurrenciesResponse);
+}
+
+// Currency is one ISO 4217 currency.
+message Currency {
+  // ISO 4217 code, for example "EUR".
+  string code = 1;
+  string name = 2;
+  // Number of decimal digits (0..4). EUR 2, JPY 0.
+  int32 minor_units = 3;
+}
+
+message ListCurrenciesRequest {}
+
+message ListCurrenciesResponse {
+  repeated Currency currencies = 1;
+}
