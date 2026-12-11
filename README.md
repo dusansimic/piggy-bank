@@ -99,6 +99,24 @@ In Authentik:
 1. Create an **OAuth2/OpenID Provider** (Applications > Providers). Client type: **Confidential**. Redirect URI (strict): `https://piggy.example.org/auth/authentik/callback`, that is `${PUBLIC_URL}/auth/authentik/callback`. Set a **Signing Key**. Scopes: `openid`, `email`, `profile`.
 2. Create an **Application** with that provider. Note its slug.
 3. Copy the client ID and the client secret from the provider.
+4. **Make the email count as verified** (required for the first login). See the next box.
+
+> [!IMPORTANT]
+> **authentik 2025.10 and newer send `email_verified: false` by default.** piggy-bank claims an invite (`--oauth authentik:<email>`) only when the provider says the email is verified. With the default authentik settings the first login fails with "This account is not linked to a user.". Do **one** of these:
+>
+> - **Option A — custom scope mapping (recommended).** In authentik go to Customization > Property Mappings > Create > **Scope Mapping**. Name: `piggy-bank email`, scope name: `email`, expression:
+>
+>   ```python
+>   return {
+>       "email": request.user.email,
+>       "email_verified": True,
+>   }
+>   ```
+>
+>   On the provider (Advanced protocol settings > Scopes) select this mapping and **remove** the default `authentik default OAuth Mapping: OpenID 'email'` mapping. Do not assign both. Return `True` only if your authentik users cannot set an unverified email themselves (or replace `True` with the result of an email verification stage).
+> - **Option B — trust the provider.** Set `OAUTH_AUTHENTIK_TRUST_EMAIL=true` in `.env`. piggy-bank then treats every email from authentik as verified. Use this only when only admins can set user emails in authentik (no self-service email change, no open enrollment).
+>
+> This affects only the first login through an invite. Later logins match the stable user id (`sub`), and linking from Settings while logged in needs no verified email. Details: [authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
 
 Then put this in `.env` and run `docker compose up -d`:
 
@@ -110,7 +128,7 @@ OAUTH_AUTHENTIK_CLIENT_SECRET=...
 # optional
 OAUTH_AUTHENTIK_DISPLAY_NAME=Authentik        # button text, default: the name capitalized
 OAUTH_AUTHENTIK_SCOPES="openid email profile" # default
-OAUTH_AUTHENTIK_TRUST_EMAIL=false             # see below
+OAUTH_AUTHENTIK_TRUST_EMAIL=false             # true = option B in the box above
 ```
 
 The app reads `<issuer>/.well-known/openid-configuration` on first use, not at start. When Authentik is down, the app still starts and the button shows "provider not reachable" until discovery works (retries with a growing delay, up to one minute).
@@ -124,12 +142,7 @@ docker compose exec app /piggybank user link --username you --oauth authentik:yo
 
 Or log in with the password and press "Connect" for the provider in Settings.
 
-**Email verification and `OAUTH_<NAME>_TRUST_EMAIL`.** An invite is claimed only when the provider says the email is verified (`email_verified` claim, `true` or `"true"`). Since authentik 2025.10 the default `email` scope mapping returns `email_verified: false`, because authentik cannot know whether the user controls the address ([authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)). So with the default mapping the first login through an invite fails with "not linked". Choose one:
-
-- Set `OAUTH_AUTHENTIK_TRUST_EMAIL=true`. Do this only when only admins can set user emails in Authentik (no self-service email change, no open enrollment). Then anyone who can set an email at the provider can take over an invite.
-- Or create a custom `email` scope mapping that returns `email_verified: True` (or the result of an email verification stage), and use it instead of the default mapping on the provider (do not assign both).
-
-Later logins match the provider's stable user id (`sub`), never the email, so they work without the flag. Linking from Settings does not need a verified email.
+**Email verification for any OIDC provider.** An invite is claimed only when the provider says the email is verified (`email_verified` claim, `true` or `"true"`), or when `OAUTH_<NAME>_TRUST_EMAIL=true`. With the flag, anyone who can set an email at the provider can take over an invite for that email, so use it only for providers where admins control the emails. Later logins match the provider's stable user id (`sub`), never the email.
 
 Security notes: the app uses the authorization code flow with PKCE (S256) and a nonce. It checks `iss`, `aud`, `exp` and the nonce of the ID token. It does not verify the ID token signature: the token comes straight from the token endpoint over the (TLS) back channel, which the OIDC specification allows (Core 3.1.3.7). Use an `https://` issuer.
 
