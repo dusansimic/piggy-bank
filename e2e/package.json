@@ -1,0 +1,17 @@
+{
+	"name": "e2e",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"test": "playwright test",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@playwright/test": "1.65.2",
+		"@types/node": "^26.6.6",
+		"typescript": "~7.0.2"
+	}
+}
