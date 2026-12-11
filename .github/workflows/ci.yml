@@ -1,8 +1,9 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+  # Pushes to main and version tags run this workflow through release.yml (workflow_call),
+  # so the image is built only after CI passed and CI does not run twice.
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,6 +80,7 @@ jobs:
     timeout-minutes: 25
     env:
       E2E_PORT: "18999"
+      E2E_OIDC_PORT: "18998"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
