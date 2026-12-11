@@ -4,6 +4,11 @@ const port = process.env.E2E_PORT;
 if (!port) {
 	throw new Error("E2E_PORT is not set. Run the tests with: mise run test:e2e");
 }
+if (!process.env.E2E_OIDC_PORT) {
+	throw new Error(
+		"E2E_OIDC_PORT is not set. Run the tests with: mise run test:e2e",
+	);
+}
 const ci = Boolean(process.env.CI);
 
 // The stack (Compose) is started by the mise task, so there is no webServer here.
@@ -19,6 +24,9 @@ export default defineConfig({
 	use: {
 		baseURL: `http://localhost:${port}`,
 		locale: "en-US",
+		// The mock OIDC provider has one issuer URL (http://mock-oidc:<port>) for the app
+		// container and for the browser. The browser reaches it on the published port.
+		launchOptions: { args: ["--host-resolver-rules=MAP mock-oidc 127.0.0.1"] },
 		trace: "retain-on-failure",
 		screenshot: "only-on-failure",
 	},
