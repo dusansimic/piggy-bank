@@ -23,11 +23,27 @@ const MinStateSecretLen = 32
 // DefaultSchedulerInterval is used when SCHEDULER_INTERVAL is not set.
 const DefaultSchedulerInterval = 10 * time.Minute
 
-// OAuthCredentials are the client ID and secret of one OAuth provider.
+// DefaultOIDCScopes are the scopes of an OIDC provider when OAUTH_<NAME>_SCOPES is not set.
+var DefaultOIDCScopes = []string{"openid", "email", "profile"}
+
+// OAuthCredentials is the configuration of one OAuth or OIDC provider.
 type OAuthCredentials struct {
 	ClientID     string
 	ClientSecret string
+	// Issuer is the OIDC issuer URL (OAUTH_<NAME>_ISSUER). Empty for a built-in provider.
+	Issuer string
+	// DisplayName is the text of the login button. Empty: the code picks a default.
+	DisplayName string
+	// Scopes are the OIDC scopes (default: DefaultOIDCScopes). Only used with an issuer.
+	Scopes []string
+	// TrustEmail makes the email of the provider count as verified (OAUTH_<NAME>_TRUST_EMAIL).
+	TrustEmail bool
+	// HasScopes and HasTrustEmail tell that the variables were set (for validation).
+	HasScopes, HasTrustEmail bool
 }
+
+// IsOIDC reports whether the provider is a generic OIDC provider.
+func (c OAuthCredentials) IsOIDC() bool { return c.Issuer != "" }
 
 // Config is the parsed server configuration.
 type Config struct {
@@ -51,7 +67,13 @@ func (c Config) Origin() string { return c.PublicURL.Scheme + "://" + c.PublicUR
 // Load reads the configuration from the process environment.
 func Load() (Config, error) { return Parse(os.Environ()) }
 
-var oauthVar = regexp.MustCompile(`^OAUTH_([A-Z0-9]+)_CLIENT_(ID|SECRET)$`)
+var oauthVar = regexp.MustCompile(`^OAUTH_([A-Z0-9_]+?)_(CLIENT_ID|CLIENT_SECRET|ISSUER|DISPLAY_NAME|SCOPES|TRUST_EMAIL)$`)
+
+// providerName is the allowed form of a provider key. It is a URL segment and a database value.
+var providerName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+
+// ValidProviderName reports whether name can be an OAuth provider key.
+func ValidProviderName(name string) bool { return providerName.MatchString(name) }
 
 // Parse reads the configuration from a list of KEY=VALUE strings (os.Environ format).
 func Parse(environ []string) (Config, error) {
@@ -139,27 +161,21 @@ func Parse(environ []string) (Config, error) {
 	return cfg, errors.Join(errs...)
 }
 
-// parseOAuth collects OAUTH_<NAME>_CLIENT_ID / _CLIENT_SECRET pairs. A provider is enabled only
-// when both values are set. A lone ID or a lone secret is an error.
+// parseOAuth collects the OAUTH_<NAME>_* variables. A provider is on when at least one of
+// CLIENT_ID, CLIENT_SECRET and ISSUER is set. Then CLIENT_ID and CLIENT_SECRET are both required.
+// When all three are empty the provider is off (Compose passes empty values).
 func parseOAuth(env map[string]string) (map[string]OAuthCredentials, error) {
-	type pair struct{ id, secret string }
-	seen := map[string]*pair{}
+	seen := map[string]map[string]string{}
 	for k, v := range env {
 		m := oauthVar.FindStringSubmatch(k)
 		if m == nil {
 			continue
 		}
 		name := strings.ToLower(m[1])
-		p := seen[name]
-		if p == nil {
-			p = &pair{}
-			seen[name] = p
+		if seen[name] == nil {
+			seen[name] = map[string]string{}
 		}
-		if m[2] == "ID" {
-			p.id = strings.TrimSpace(v)
-		} else {
-			p.secret = strings.TrimSpace(v)
-		}
+		seen[name][m[2]] = strings.TrimSpace(v)
 	}
 	names := make([]string, 0, len(seen))
 	for n := range seen {
@@ -170,20 +186,59 @@ func parseOAuth(env map[string]string) (map[string]OAuthCredentials, error) {
 	out := map[string]OAuthCredentials{}
 	var errs []error
 	for _, n := range names {
-		p := seen[n]
+		v := seen[n]
 		up := strings.ToUpper(n)
-		switch {
-		case p.id == "" && p.secret == "":
-			// Both empty: provider is off.
-		case p.id == "":
-			errs = append(errs, fmt.Errorf("OAUTH_%s_CLIENT_SECRET is set but OAUTH_%s_CLIENT_ID is not", up, up))
-		case p.secret == "":
-			errs = append(errs, fmt.Errorf("OAUTH_%s_CLIENT_ID is set but OAUTH_%s_CLIENT_SECRET is not", up, up))
-		default:
-			out[n] = OAuthCredentials{ClientID: p.id, ClientSecret: p.secret}
+		id, secret, issuer := v["CLIENT_ID"], v["CLIENT_SECRET"], v["ISSUER"]
+		if id == "" && secret == "" && issuer == "" {
+			continue // provider is off
+		}
+		bad := len(errs)
+		if !providerName.MatchString(n) {
+			errs = append(errs, fmt.Errorf("OAUTH_%s_*: invalid provider name %q: use a letter, then up to 31 letters, digits, _ or -", up, n))
+		}
+		if id == "" {
+			errs = append(errs, fmt.Errorf("OAUTH_%s_CLIENT_ID is not set", up))
+		}
+		if secret == "" {
+			errs = append(errs, fmt.Errorf("OAUTH_%s_CLIENT_SECRET is not set", up))
+		}
+		c := OAuthCredentials{ClientID: id, ClientSecret: secret, DisplayName: v["DISPLAY_NAME"]}
+		if issuer != "" {
+			if err := validateIssuer(issuer); err != nil {
+				errs = append(errs, fmt.Errorf("invalid OAUTH_%s_ISSUER %q: %w", up, issuer, err))
+			}
+			c.Issuer = issuer
+		}
+		c.Scopes = DefaultOIDCScopes
+		if raw, ok := v["SCOPES"]; ok && raw != "" {
+			c.HasScopes = true
+			c.Scopes = strings.Fields(strings.NewReplacer(",", " ").Replace(raw))
+		}
+		if raw, ok := v["TRUST_EMAIL"]; ok && raw != "" {
+			b, err := strconv.ParseBool(raw)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("invalid OAUTH_%s_TRUST_EMAIL %q: use true or false", up, raw))
+			}
+			c.TrustEmail, c.HasTrustEmail = b, true
+		}
+		if len(errs) == bad {
+			out[n] = c
 		}
 	}
 	return out, errors.Join(errs...)
+}
+
+func validateIssuer(raw string) error {
+	u, err := url.Parse(raw)
+	switch {
+	case err != nil:
+		return err
+	case u.Scheme != "http" && u.Scheme != "https", u.Host == "":
+		return errors.New("must be an http(s) URL such as https://auth.example.com/application/o/piggy/")
+	case u.RawQuery != "" || u.Fragment != "" || u.User != nil:
+		return errors.New("must not have a query, fragment or user info")
+	}
+	return nil
 }
 
 func parsePort(raw string) (int, error) {

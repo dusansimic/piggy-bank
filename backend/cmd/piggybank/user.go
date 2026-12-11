@@ -23,6 +23,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/dusansimic/piggy-bank/backend/internal/auth"
+	"github.com/dusansimic/piggy-bank/backend/internal/config"
 	"github.com/dusansimic/piggy-bank/backend/internal/db"
 	"github.com/dusansimic/piggy-bank/backend/internal/db/sqlc"
 	"github.com/dusansimic/piggy-bank/backend/internal/oauth"
@@ -280,8 +281,8 @@ func parseInvite(spec string) (*invite, error) {
 	if !ok || provider == "" || !strings.Contains(email, "@") {
 		return nil, fmt.Errorf("--oauth %q: use provider:email, for example google:me@example.com", spec)
 	}
-	if !oauth.IsKnown(provider) {
-		return nil, fmt.Errorf("--oauth: unknown provider %q (supported: %s)", provider, strings.Join(oauth.KnownNames(), ", "))
+	if !config.ValidProviderName(provider) {
+		return nil, fmt.Errorf("--oauth: invalid provider name %q (use the name from OAUTH_<NAME>_CLIENT_ID, lower-case)", provider)
 	}
 	return &invite{provider: provider, email: email}, nil
 }

@@ -91,6 +91,7 @@ describe("LoginPage", () => {
 		["invalid_state", /expired/i],
 		["oauth_failed", /failed/i],
 		["oauth_denied", /cancelled/i],
+		["provider_unavailable", /not reachable/i],
 		["login_required", /log in first/i],
 		["something_else", /something went wrong/i],
 	])("shows a message for ?error=%s", async (code, text) => {
