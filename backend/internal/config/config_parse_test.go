@@ -66,6 +66,13 @@ func TestParseErrors(t *testing.T) {
 		{"secure no secret", []string{"PUBLIC_URL=https://a.example"}, "OAUTH_STATE_SECRET"},
 		{"id without secret", []string{"OAUTH_GOOGLE_CLIENT_ID=id"}, "OAUTH_GOOGLE_CLIENT_SECRET is not"},
 		{"secret without id", []string{"OAUTH_GOOGLE_CLIENT_SECRET=s"}, "OAUTH_GOOGLE_CLIENT_ID is not"},
+		{"issuer without id", []string{"OAUTH_AUTHENTIK_ISSUER=https://a.example/o/x/", "OAUTH_AUTHENTIK_CLIENT_SECRET=s"}, "OAUTH_AUTHENTIK_CLIENT_ID is not set"},
+		{"issuer alone", []string{"OAUTH_AUTHENTIK_ISSUER=https://a.example/o/x/"}, "OAUTH_AUTHENTIK_CLIENT_ID is not set"},
+		{"issuer not a url", []string{"OAUTH_X_ISSUER=auth.example.com", "OAUTH_X_CLIENT_ID=i", "OAUTH_X_CLIENT_SECRET=s"}, "OAUTH_X_ISSUER"},
+		{"issuer with query", []string{"OAUTH_X_ISSUER=https://a.example/?a=b", "OAUTH_X_CLIENT_ID=i", "OAUTH_X_CLIENT_SECRET=s"}, "OAUTH_X_ISSUER"},
+		{"bad trust flag", []string{"OAUTH_X_ISSUER=https://a.example", "OAUTH_X_CLIENT_ID=i", "OAUTH_X_CLIENT_SECRET=s", "OAUTH_X_TRUST_EMAIL=maybe"}, "OAUTH_X_TRUST_EMAIL"},
+		{"name starts with digit", []string{"OAUTH_1IDP_CLIENT_ID=i", "OAUTH_1IDP_CLIENT_SECRET=s"}, "invalid provider name"},
+		{"name too long", []string{"OAUTH_" + strings.Repeat("A", 33) + "_CLIENT_ID=i", "OAUTH_" + strings.Repeat("A", 33) + "_CLIENT_SECRET=s"}, "invalid provider name"},
 		{"provider without state secret", []string{"OAUTH_GOOGLE_CLIENT_ID=i", "OAUTH_GOOGLE_CLIENT_SECRET=s"}, "OAUTH_STATE_SECRET is required"},
 	}
 	for _, tt := range tests {
@@ -81,5 +88,43 @@ func TestParseErrors(t *testing.T) {
 func TestParseShortSecretAllowedInDev(t *testing.T) {
 	if _, err := config.Parse([]string{"COOKIE_SECURE=false", "OAUTH_STATE_SECRET=dev"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestParseOIDCProvider(t *testing.T) {
+	cfg, err := config.Parse([]string{
+		"OAUTH_STATE_SECRET=dev",
+		"OAUTH_AUTHENTIK_ISSUER=https://auth.example.com/application/o/piggy/",
+		"OAUTH_AUTHENTIK_CLIENT_ID=id", "OAUTH_AUTHENTIK_CLIENT_SECRET=secret",
+		"OAUTH_MY_IDP_ISSUER=http://idp:9000/x", "OAUTH_MY_IDP_CLIENT_ID=i2", "OAUTH_MY_IDP_CLIENT_SECRET=s2",
+		"OAUTH_MY_IDP_DISPLAY_NAME=Company SSO", "OAUTH_MY_IDP_SCOPES=openid, email groups",
+		"OAUTH_MY_IDP_TRUST_EMAIL=true",
+		"OAUTH_OFF_ISSUER=", "OAUTH_OFF_CLIENT_ID=", "OAUTH_OFF_CLIENT_SECRET=", "OAUTH_OFF_TRUST_EMAIL=true",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.OAuth) != 2 {
+		t.Fatalf("providers: %+v", cfg.OAuth)
+	}
+	a := cfg.OAuth["authentik"]
+	if !a.IsOIDC() || a.Issuer != "https://auth.example.com/application/o/piggy/" || a.DisplayName != "" || a.TrustEmail ||
+		strings.Join(a.Scopes, " ") != "openid email profile" {
+		t.Fatalf("authentik: %+v", a)
+	}
+	m := cfg.OAuth["my_idp"]
+	if m.DisplayName != "Company SSO" || !m.TrustEmail || strings.Join(m.Scopes, " ") != "openid email groups" || m.ClientID != "i2" {
+		t.Fatalf("my_idp: %+v", m)
+	}
+}
+
+func TestValidProviderName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"google": true, "authentik": true, "my-idp_2": true, "a": true, "": false, "1a": false,
+		"Google": false, "a b": false, "a/b": false, strings.Repeat("a", 32): true, strings.Repeat("a", 33): false,
+	} {
+		if got := config.ValidProviderName(name); got != want {
+			t.Errorf("ValidProviderName(%q) = %v, want %v", name, got, want)
+		}
 	}
 }

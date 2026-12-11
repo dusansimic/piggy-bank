@@ -114,10 +114,7 @@ var knownProviders = map[string]factory{
 	},
 }
 
-// IsKnown reports whether name is a provider this build supports.
-func IsKnown(name string) bool { _, ok := knownProviders[name]; return ok }
-
-// KnownNames returns the supported provider names, sorted.
+// KnownNames returns the names of the built-in providers, sorted.
 func KnownNames() []string {
 	out := make([]string, 0, len(knownProviders))
 	for n := range knownProviders {
@@ -144,20 +141,40 @@ func NewRegistry(providers ...Provider) *Registry {
 	return r
 }
 
-// NewRegistryFromConfig builds the enabled providers from the credentials in the config.
+// NewRegistryFromConfig builds the enabled providers from the config. A provider with an
+// issuer is a generic OIDC provider; without one it must be a built-in provider.
 // The callback URL of each provider is <PUBLIC_URL>/auth/<name>/callback.
+// No network call is made here: OIDC discovery runs on first use.
 func NewRegistryFromConfig(creds map[string]config.OAuthCredentials, publicOrigin string) (*Registry, error) {
 	var providers []Provider
 	var errs []error
 	for name, c := range creds {
-		f, ok := knownProviders[name]
-		if !ok {
-			errs = append(errs, fmt.Errorf("OAUTH_%s_*: unknown OAuth provider %q (supported: %s)",
-				strings.ToUpper(name), name, strings.Join(KnownNames(), ", ")))
+		up := strings.ToUpper(name)
+		cb := strings.TrimSuffix(publicOrigin, "/") + "/auth/" + name + "/callback"
+		if c.IsOIDC() {
+			providers = append(providers, NewOIDC(OIDCConfig{
+				Name: name, DisplayName: c.DisplayName, Issuer: c.Issuer,
+				ClientID: c.ClientID, ClientSecret: c.ClientSecret, CallbackURL: cb,
+				Scopes: c.Scopes, TrustEmail: c.TrustEmail,
+			}))
 			continue
 		}
-		gp := f.build(c.ClientID, c.ClientSecret, strings.TrimSuffix(publicOrigin, "/")+"/auth/"+name+"/callback")
-		providers = append(providers, NewGoth(gp, f.display, f.verified))
+		f, ok := knownProviders[name]
+		if !ok {
+			errs = append(errs, fmt.Errorf("OAUTH_%s_*: set OAUTH_%s_ISSUER for an OpenID Connect provider (built-in without issuer: %s)",
+				up, up, strings.Join(KnownNames(), ", ")))
+			continue
+		}
+		if c.HasScopes || c.HasTrustEmail {
+			errs = append(errs, fmt.Errorf("OAUTH_%s_SCOPES and OAUTH_%s_TRUST_EMAIL only work with OAUTH_%s_ISSUER", up, up, up))
+			continue
+		}
+		display := f.display
+		if c.DisplayName != "" {
+			display = c.DisplayName
+		}
+		gp := f.build(c.ClientID, c.ClientSecret, cb)
+		providers = append(providers, NewGoth(gp, display, f.verified))
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err

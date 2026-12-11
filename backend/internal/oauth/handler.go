@@ -21,13 +21,14 @@ import (
 
 // Error codes put in the "error" query parameter of the redirect. The SPA shows a message for each.
 const (
-	ErrCodeNotLinked       = "not_linked"      // /login: nobody owns this identity and no invite matches
-	ErrCodeInvalidState    = "invalid_state"   // state cookie missing, bad, expired or not equal to the state parameter
-	ErrCodeFailed          = "oauth_failed"    // provider error or internal error
-	ErrCodeDenied          = "oauth_denied"    // user cancelled at the provider
-	ErrCodeLoginRequired   = "login_required"  // link without a session
-	ErrCodeIdentityInUse   = "identity_in_use" // /settings: the identity belongs to another user
-	ErrCodeAlreadyLinked   = "already_linked"  // /settings: the user has another identity for this provider
+	ErrCodeNotLinked       = "not_linked"           // /login: nobody owns this identity and no invite matches
+	ErrCodeInvalidState    = "invalid_state"        // state cookie missing, bad, expired or not equal to the state parameter
+	ErrCodeFailed          = "oauth_failed"         // provider error or internal error
+	ErrCodeDenied          = "oauth_denied"         // user cancelled at the provider
+	ErrCodeLoginRequired   = "login_required"       // link without a session
+	ErrCodeIdentityInUse   = "identity_in_use"      // /settings: the identity belongs to another user
+	ErrCodeAlreadyLinked   = "already_linked"       // /settings: the user has another identity for this provider
+	ErrCodeUnavailable     = "provider_unavailable" // the identity provider cannot be reached (OIDC discovery failed)
 	loginPath              = "/login"
 	settingsPath           = "/settings"
 	defaultReturnPath      = "/"
@@ -110,6 +111,11 @@ func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 	}
 	st.Nonce = nonce
 	authURL, session, err := prov.Begin(nonce)
+	if errors.Is(err, ErrUnavailable) {
+		h.Logger.WarnContext(r.Context(), "oauth provider unavailable", "provider", prov.Name(), "error", err)
+		redirectError(w, r, h.failPath(intent), ErrCodeUnavailable)
+		return
+	}
 	if err != nil {
 		h.fail(w, r, h.failPath(intent), "begin", err)
 		return
@@ -174,6 +180,11 @@ func (h *Handler) callback(w http.ResponseWriter, r *http.Request) {
 
 	prof, err := prov.Complete(ctx, st.Session, query)
 	prof.Email = NormalizeEmail(prof.Email)
+	if errors.Is(err, ErrUnavailable) {
+		h.Logger.WarnContext(ctx, "oauth provider unavailable", "provider", prov.Name(), "error", err)
+		redirectError(w, r, failPath, ErrCodeUnavailable)
+		return
+	}
 	if err != nil || prof.ProviderUserID == "" {
 		h.Logger.WarnContext(ctx, "oauth exchange failed", "provider", prov.Name(), "error", errString(err))
 		redirectError(w, r, failPath, ErrCodeFailed)

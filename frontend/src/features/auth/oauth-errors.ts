@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
 		"The login session expired or was not valid. Please try again.",
 	oauth_failed: "Login with the provider failed. Please try again.",
 	oauth_denied: "Login was cancelled at the provider.",
+	provider_unavailable:
+		"The login provider is not reachable right now. Try again in a minute, or log in with your password.",
 	login_required: "Please log in first.",
 };
 
