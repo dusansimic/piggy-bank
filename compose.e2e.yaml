@@ -1,0 +1,25 @@
+# Override for the e2e tests (mise run test:e2e / ci:e2e):
+#   docker compose --env-file compose.e2e.env -p <project> -f compose.yaml -f compose.e2e.yaml up -d --wait
+# Needs E2E_PORT in the environment.
+services:
+  db:
+    restart: "no"
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql
+  app:
+    image: piggy-bank:e2e
+    pull_policy: never
+    restart: "no"
+    environment:
+      PUBLIC_URL: http://localhost:${E2E_PORT:?set E2E_PORT}
+      COOKIE_SECURE: "false"
+      SCHEDULER_INTERVAL: 2s
+      TZ: UTC
+      LOG_FORMAT: text
+      TRUST_PROXY: "true" # tests send their own X-Forwarded-For to avoid the login rate limit
+      OAUTH_STATE_SECRET: e2e-only-state-secret-not-for-production
+      OAUTH_GOOGLE_CLIENT_ID: ""
+      OAUTH_GOOGLE_CLIENT_SECRET: ""
+    ports: !override
+      - "127.0.0.1:${E2E_PORT:?set E2E_PORT}:8080"
