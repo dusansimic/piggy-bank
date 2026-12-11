@@ -1,0 +1,347 @@
+min_version = "2026.11.14"
+
+[settings]
+experimental = true                 # [daemons] is experimental
+
+[tools]
+go = "1.27.5"
+node = "26.15.0"
+pnpm = "12.28.0"
+buf = "1.76.0"
+sqlc = "1.31.1"
+"aqua:pressly/goose" = "3.30.2"
+golangci-lint = "2.16.0"
+protoc-gen-go = "1.36.12"
+pitchfork = "2.38.0"                # daemon supervisor used by mise
+actionlint = "1.7.12"               # lints .github/workflows
+# protoc-gen-connect-go, govulncheck: pinned in backend/go.mod with `go get -tool`
+# protoc-gen-es, biome, vitest: pinned in frontend/package.json
+
+[daemons_settings]
+namespace = "piggy"
+
+[daemons.db]
+image = "docker.io/library/postgres:18.7"
+port = { auto = true, base = 15432 }        # exports DB_PORT
+container_port = 5432
+proxy = false
+env = { POSTGRES_USER = "piggy", POSTGRES_PASSWORD = "piggy", POSTGRES_DB = "piggy" }
+data_mount = "/var/lib/postgresql"
+ready_cmd = "{{ runtime }} exec {{ container }} pg_isready -U piggy -d piggy"
+
+[daemons.api]
+task = "dev:api"
+port = { auto = true, base = 18080 }        # exports API_PORT
+proxy = false
+depends = ["db"]
+
+[daemons.web]
+task = "dev:web"
+port = { auto = true, base = 13000 }        # exports WEB_PORT
+proxy = false
+depends = ["api"]
+
+[env]
+DATABASE_URL = "postgres://piggy:piggy@127.0.0.1:{{ env.DB_PORT }}/piggy?sslmode=disable"
+COOKIE_SECURE = "false"
+LOG_LEVEL = "debug"
+PUBLIC_URL = "http://localhost:{{ env.WEB_PORT }}"   # OAuth callback base (Vite origin in dev)
+OAUTH_STATE_SECRET = "dev-only-not-secret"
+_.file = { path = ".env.local", redact = true }      # gitignored: OAUTH_GOOGLE_CLIENT_ID / _SECRET
+# CI sets TEST_DATABASE_URL to its service container; mise [env] would override it, so read it first:
+TEST_DATABASE_URL = "{{ get_env(name='TEST_DATABASE_URL', default='postgres://piggy:piggy@127.0.0.1:' ~ env.DB_PORT ~ '/piggy?sslmode=disable') }}"
+
+[vars]
+e2e_port = "{{ 19000 + ((config_root | hash(len=4) | int(base=16)) % 400) }}"   # outside daemon port ranges
+
+# ---------------------------------------------------------------------------
+# Tasks
+# ---------------------------------------------------------------------------
+
+[tasks.setup]
+description = "Install tools and dependencies"
+run = [
+  "mise install",
+  "pnpm install",
+  "go -C backend mod download",
+]
+
+[tasks.generate]
+description = "Generate code: buf (Go + TS) and sqlc"
+sources = [
+  "buf.yaml",
+  "buf.gen.yaml",
+  "proto/**/*.proto",
+  "backend/go.mod",
+  "backend/sqlc.yaml",
+  "backend/internal/db/migrations/*.sql",
+  "backend/internal/db/queries/*.sql",
+]
+outputs = [
+  "backend/internal/gen/**/*",
+  "frontend/src/gen/**/*",
+  "backend/internal/db/sqlc/**/*",
+]
+run = [
+  "buf generate",
+  "sqlc generate -f backend/sqlc.yaml",
+]
+
+# --- dev --------------------------------------------------------------------
+
+[tasks.dev]
+description = "Start db daemon, then run API and Vite in the foreground"
+daemons = "db"
+run = [{ tasks = ["dev:api", "dev:web"] }]
+
+[tasks."dev:api"]
+description = "Run the API server (migrates on start in dev)"
+dir = "backend"
+env = { MIGRATE_ON_START = "true" }
+run = "go run ./cmd/piggybank serve"
+
+[tasks."dev:web"]
+description = "Run Vite on $WEB_PORT, proxying /piggybank.v1. and /auth/ to $API_PORT"
+dir = "frontend"
+run = "pnpm exec vite --port $WEB_PORT --strictPort"
+
+# --- database ---------------------------------------------------------------
+
+[tasks."db:migrate"]
+description = "Run goose migrations: up (default) | down | down-all | status"
+daemons = "db"
+dir = "backend"
+usage = 'arg "[cmd]" default="up" help="up | down | down-all | status"'
+run = 'go run ./cmd/piggybank migrate "${usage_cmd}"'
+
+[tasks."db:new"]
+description = "Create a goose migration file: mise run db:new <name>"
+usage = 'arg "<name>" help="snake_case migration name"'
+run = 'goose -s -dir backend/internal/db/migrations create "${usage_name}" sql'
+
+[tasks."db:psql"]
+description = "psql shell in the db container"
+daemons = "db"
+run = '''
+rt=$(command -v docker || command -v podman)
+flags=-i
+if [ -t 0 ]; then flags=-it; fi
+exec "$rt" exec "$flags" "$("$rt" ps -q --filter "publish=$DB_PORT" | head -n 1)" psql -U piggy -d piggy
+'''
+
+[tasks."db:reset"]
+description = "Drop and recreate the dev database, then migrate"
+confirm = "This deletes ALL data in the dev database. Continue?"
+daemons = "db"
+run = '''
+set -eu
+rt=$(command -v docker || command -v podman)
+c=$("$rt" ps -q --filter "publish=$DB_PORT" | head -n 1)
+"$rt" exec "$c" psql -U piggy -d postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE IF EXISTS piggy WITH (FORCE)' -c 'CREATE DATABASE piggy'
+go -C backend run ./cmd/piggybank migrate up
+'''
+
+[tasks."ci:sqlc-vet"]
+description = "sqlc vet (db-prepare) against $TEST_DATABASE_URL; migrates that database first"
+run = '''
+set -eu
+DATABASE_URL="$TEST_DATABASE_URL" go -C backend run ./cmd/piggybank migrate up
+SQLC_VET_DATABASE_URL="$TEST_DATABASE_URL" sqlc vet -f backend/sqlc.yaml
+'''
+
+[tasks."db:vet"]
+description = "sqlc vet against the db daemon"
+daemons = "db"
+run = [{ task = "ci:sqlc-vet" }]
+
+[tasks."user:create"]
+description = "Create a user (password from stdin: hidden prompt on a terminal, one line when piped)"
+daemons = "db"
+usage = '''
+flag "--username <name>" required=#true help="Login name: 2-64 characters of A-Z a-z 0-9 . _ -"
+flag "--admin" help="Give the admin role"
+flag "--timezone <tz>" help="IANA time zone (default: $TZ, then the system zone, then UTC)"
+flag "--no-password" help="Create an OAuth-only user (no password)"
+flag "--oauth <spec>" help="Invite an OAuth identity: provider:email, for example google:me@example.com"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+args=(--username "${usage_username}")
+if [ "${usage_admin:-false}" = "true" ]; then args+=(--admin); fi
+if [ "${usage_no_password:-false}" = "true" ]; then args+=(--no-password); fi
+if [ -n "${usage_timezone:-}" ]; then args+=(--timezone "${usage_timezone}"); fi
+if [ -n "${usage_oauth:-}" ]; then args+=(--oauth "${usage_oauth}"); fi
+exec go -C backend run ./cmd/piggybank user create "${args[@]}"
+'''
+
+[tasks."user:passwd"]
+description = "Set a new password for a user (stdin) and delete all their sessions"
+daemons = "db"
+usage = 'flag "--username <name>" required=#true'
+run = 'go -C backend run ./cmd/piggybank user passwd --username "${usage_username}"'
+
+[tasks."user:link"]
+description = "Invite an OAuth identity for a user: provider:email"
+daemons = "db"
+usage = '''
+flag "--username <name>" required=#true
+flag "--oauth <spec>" required=#true help="provider:email, for example google:me@example.com"
+'''
+run = 'go -C backend run ./cmd/piggybank user link --username "${usage_username}" --oauth "${usage_oauth}"'
+
+[tasks."user:list"]
+description = "List users"
+daemons = "db"
+run = "go -C backend run ./cmd/piggybank user list"
+
+# --- quality ----------------------------------------------------------------
+
+[tasks.fmt]
+description = "Format Go and TypeScript"
+run = [
+  "cd backend && golangci-lint fmt",
+  "pnpm -C frontend exec biome check --write",
+  "pnpm -C e2e exec biome check --write",
+]
+
+[tasks."fmt:check"]
+description = "Fail when Go or TypeScript is not formatted"
+run = [
+  "cd backend && golangci-lint fmt --diff",
+  "pnpm -C frontend exec biome format",
+  "pnpm -C e2e exec biome format",
+]
+
+[tasks.lint]
+description = "golangci-lint, buf lint, biome, actionlint, govulncheck"
+run = [
+  "cd backend && golangci-lint run ./...",
+  "buf lint",
+  "pnpm -C frontend exec biome check",
+  "pnpm -C e2e exec biome check",
+  "actionlint",
+  "go -C backend tool govulncheck ./...",
+]
+
+[tasks.typecheck]
+description = "go build + tsc"
+run = [
+  "go -C backend build ./...",
+  "pnpm -C frontend exec tsc -b",
+  "pnpm -C e2e exec tsc --noEmit",
+]
+
+[tasks."test:unit"]
+description = "Go unit tests (race, shuffle) + vitest with coverage"
+run = [
+  "go -C backend test -race -shuffle=on -coverprofile=coverage.out ./...",
+  "pnpm -C frontend exec vitest run --coverage",
+]
+
+[tasks."test:integration"]
+description = "Integration tests against the db daemon"
+daemons = "db"
+run = [{ task = "ci:integration" }]
+
+[tasks."test:e2e"]
+description = "Build the production image and run Playwright against it in Compose (always tears down)"
+run = '''
+#!/usr/bin/env bash
+set -uo pipefail
+export E2E_PORT="{{vars.e2e_port}}"
+export E2E_PROJECT="piggy-e2e-$(printf '%s' "{{config_root}}" | cksum | cut -d' ' -f1)"
+compose=(docker compose --env-file compose.e2e.env -p "$E2E_PROJECT" -f compose.yaml -f compose.e2e.yaml)
+docker build -t piggy-bank:e2e . || exit 1
+status=0
+"${compose[@]}" up -d --wait || status=$?
+if [ "$status" -eq 0 ]; then
+  pnpm -C e2e exec playwright test "$@" || status=$?
+else
+  "${compose[@]}" logs --no-color || true
+fi
+"${compose[@]}" down -v --remove-orphans
+exit "$status"
+'''
+
+[tasks."ci:static"]
+description = "CI static checks (no daemons): generate diff, fmt, lint, typecheck"
+run = [
+  "mise run --force generate",
+  "git diff --exit-code -- backend/internal/gen backend/internal/db/sqlc frontend/src/gen",
+  { task = "fmt:check" },
+  { task = "lint" },
+  { task = "typecheck" },
+  # buf breaking runs on pull requests only, and only when the base branch already has protos
+  '''
+  if [ "${GITHUB_EVENT_NAME:-}" = pull_request ] \
+    && git ls-tree -r --name-only "origin/${GITHUB_BASE_REF}" -- proto | grep -q .; then
+    buf breaking --against ".git#branch=origin/${GITHUB_BASE_REF},subdir=proto"
+  fi
+  ''',
+]
+
+[tasks."ci:integration"]
+description = "CI integration tests; Postgres comes from a service container ($TEST_DATABASE_URL)"
+run = "go -C backend test -race -tags=integration -coverprofile=coverage-integration.out ./..."
+
+[tasks."ci:e2e"]
+description = "CI e2e tests: the piggy-bank:e2e image is built by the workflow; $E2E_PORT comes from the environment"
+run = '''
+#!/usr/bin/env bash
+set -uo pipefail
+export E2E_PROJECT=piggy-e2e
+compose=(docker compose --env-file compose.e2e.env -p "$E2E_PROJECT" -f compose.yaml -f compose.e2e.yaml)
+status=0
+"${compose[@]}" up -d --wait || status=$?
+if [ "$status" -eq 0 ]; then
+  pnpm -C e2e exec playwright test || status=$?
+fi
+exit "$status"
+'''
+
+[tasks.check]
+description = "Local gate before push"
+run = [
+  "mise run --force generate",
+  "git diff --exit-code -- backend/internal/gen backend/internal/db/sqlc frontend/src/gen",
+  { task = "fmt:check" },
+  { task = "lint" },
+  { task = "typecheck" },
+  { task = "test:unit" },
+  { task = "test:integration" },
+  { task = "db:vet" },
+]
+
+# --- build ------------------------------------------------------------------
+
+[tasks.build]
+description = "Build SPA, copy it next to the Go server, build the binary"
+run = [
+  "pnpm -C frontend exec vite build",
+  "find backend/internal/web/dist -mindepth 1 ! -name .gitkeep -delete && cp -r frontend/dist/. backend/internal/web/dist/",
+  "go -C backend build -o ../bin/piggybank ./cmd/piggybank",
+]
+
+[tasks.image]
+description = "Build the production image"
+run = "docker build -t piggy-bank:dev ."
+
+[tasks."compose:up"]
+description = "Run the production stack locally from .env.example (http://localhost:$APP_PORT, per-worktree project)"
+env = { APP_IMAGE = "piggy-bank:dev", APP_PORT = "{{vars.e2e_port}}", PUBLIC_URL = "http://localhost:{{vars.e2e_port}}", OAUTH_STATE_SECRET = "local-compose-secret-at-least-32-bytes-long" }
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# The app sets Secure cookies. Browsers accept them on http://localhost.
+docker compose --env-file .env.example -p "piggy-local-$(printf '%s' "{{config_root}}" | cksum | cut -d' ' -f1)" up -d --build --wait
+echo "piggy-bank is running on $PUBLIC_URL"
+'''
+
+[tasks."compose:down"]
+description = "Stop the local production stack and delete its data"
+env = { APP_IMAGE = "piggy-bank:dev", APP_PORT = "{{vars.e2e_port}}", PUBLIC_URL = "http://localhost:{{vars.e2e_port}}", OAUTH_STATE_SECRET = "local-compose-secret-at-least-32-bytes-long" }
+run = '''
+docker compose --env-file .env.example -p "piggy-local-$(printf '%s' "{{config_root}}" | cksum | cut -d' ' -f1)" down -v
+'''
