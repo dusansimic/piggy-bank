@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "google/protobuf/timestamp.proto";
+import "piggybank/v1/common.proto";
+
+// DepositService manages deposits and allocation.
+// All IDs must belong to the current user. Else NotFound.
+service DepositService {
+  // PreviewAllocation computes an allocation without writing. It never fails
+  // on remainder: the response says what is left or over.
+  // Errors: InvalidArgument (bad item, envelope not in account).
+  rpc PreviewAllocation(PreviewAllocationRequest) returns (PreviewAllocationResponse);
+  // CreateDeposit writes a deposit and its ledger entries.
+  // Errors: InvalidArgument (fixed amounts exceed total, unallocated
+  // remainder when there are no ratio items, bad item).
+  rpc CreateDeposit(CreateDepositRequest) returns (CreateDepositResponse);
+  // UpdateDeposit replaces date, amount, note and allocation.
+  rpc UpdateDeposit(UpdateDepositRequest) returns (UpdateDepositResponse);
+  // DeleteDeposit deletes a deposit and its ledger entries.
+  rpc DeleteDeposit(DeleteDepositRequest) returns (DeleteDepositResponse);
+  // GetDeposit returns one deposit.
+  rpc GetDeposit(GetDepositRequest) returns (GetDepositResponse);
+  // ListDeposits returns deposits of an account, newest first, in pages.
+  rpc ListDeposits(ListDepositsRequest) returns (ListDepositsResponse);
+}
+
+// Deposit is money that comes into one account.
+message Deposit {
+  string id = 1;
+  string account_id = 2;
+  string occurred_on = 3;
+  // Positive total.
+  Money amount = 4;
+  string note = 5;
+  // Allocation rule as entered (for "repeat last deposit").
+  repeated AllocationItem items = 6;
+  // Written lines (zero amounts are dropped).
+  repeated AllocationResultLine lines = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message PreviewAllocationRequest {
+  string account_id = 1;
+  // Total to allocate. Must be > 0.
+  int64 amount_minor = 2;
+  repeated AllocationItem items = 3;
+}
+
+message PreviewAllocationResponse {
+  // One line per item, in request order. Amounts can be 0.
+  repeated AllocationResultLine lines = 1;
+  // Sum of fixed items.
+  int64 fixed_total_minor = 2;
+  // Total minus fixed items. Shared by ratio items. Negative when the fixed
+  // items exceed the total (over-allocation).
+  int64 remainder_minor = 3;
+  // Part of the total that no line receives. Not 0 only when there are no
+  // ratio items (a deposit would be rejected).
+  int64 unallocated_minor = 4;
+  string currency_code = 5;
+}
+
+message CreateDepositRequest {
+  string account_id = 1;
+  // "YYYY-MM-DD". Empty = today (user time zone).
+  string occurred_on = 2;
+  // Must be > 0.
+  int64 amount_minor = 3;
+  string note = 4;
+  repeated AllocationItem items = 5;
+}
+
+message CreateDepositResponse {
+  Deposit deposit = 1;
+}
+
+message UpdateDepositRequest {
+  string deposit_id = 1;
+  string occurred_on = 2;
+  int64 amount_minor = 3;
+  string note = 4;
+  repeated AllocationItem items = 5;
+}
+
+message UpdateDepositResponse {
+  Deposit deposit = 1;
+}
+
+message DeleteDepositRequest {
+  string deposit_id = 1;
+}
+
+message DeleteDepositResponse {}
+
+message GetDepositRequest {
+  string deposit_id = 1;
+}
+
+message GetDepositResponse {
+  Deposit deposit = 1;
+}
+
+message ListDepositsRequest {
+  string account_id = 1;
+  // 1..200. Default 50.
+  int32 page_size = 2;
+  // Value of next_page_token from the previous response. Empty = first page.
+  string page_token = 3;
+}
+
+message ListDepositsResponse {
+  repeated Deposit deposits = 1;
+  // Empty when there are no more pages.
+  string next_page_token = 2;
+}

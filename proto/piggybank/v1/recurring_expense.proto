@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "google/protobuf/timestamp.proto";
+import "piggybank/v1/common.proto";
+
+// RecurringExpenseService manages expense templates with a schedule.
+// All IDs must belong to the current user. Else NotFound.
+service RecurringExpenseService {
+  // CreateRecurringExpense creates a rule.
+  // Errors: InvalidArgument (bad schedule or lines).
+  rpc CreateRecurringExpense(CreateRecurringExpenseRequest) returns (CreateRecurringExpenseResponse);
+  // UpdateRecurringExpense replaces a rule. Changing lines or text affects
+  // future occurrences only. Changing schedule fields recomputes the next date.
+  rpc UpdateRecurringExpense(UpdateRecurringExpenseRequest) returns (UpdateRecurringExpenseResponse);
+  // DeleteRecurringExpense deletes a rule. Generated expenses stay.
+  rpc DeleteRecurringExpense(DeleteRecurringExpenseRequest) returns (DeleteRecurringExpenseResponse);
+  // GetRecurringExpense returns one rule.
+  rpc GetRecurringExpense(GetRecurringExpenseRequest) returns (GetRecurringExpenseResponse);
+  // ListRecurringExpenses returns all rules.
+  rpc ListRecurringExpenses(ListRecurringExpensesRequest) returns (ListRecurringExpensesResponse);
+  // SetPaused pauses or resumes a rule. Resume skips missed occurrences.
+  rpc SetPaused(SetPausedRequest) returns (SetPausedResponse);
+  // SkipNext advances the schedule by one occurrence and creates nothing.
+  // Errors: FailedPrecondition (the schedule is finished).
+  rpc SkipNext(SkipNextRequest) returns (SkipNextResponse);
+  // ListUpcoming returns the occurrences in the next days, ordered by date.
+  rpc ListUpcoming(ListUpcomingRequest) returns (ListUpcomingResponse);
+}
+
+// RecurringExpense is an expense template with a schedule.
+message RecurringExpense {
+  string id = 1;
+  string description = 2;
+  string note = 3;
+  RecurFreq freq = 4;
+  // Every N freq units, 1..365.
+  int32 interval = 5;
+  // First occurrence "YYYY-MM-DD". Occurrences are anchored to this date.
+  string start_on = 6;
+  // Optional last date (inclusive). Empty = no end.
+  string end_on = 7;
+  bool paused = 8;
+  // Date of the next occurrence. Empty when the schedule is finished.
+  string next_run_on = 9;
+  // Error of the last generation. Empty = no error.
+  string last_error = 10;
+  repeated ExpenseLineDetail lines = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// UpcomingOccurrence is one future occurrence of a recurring expense.
+message UpcomingOccurrence {
+  string recurring_expense_id = 1;
+  // Date "YYYY-MM-DD".
+  string occurs_on = 2;
+  string description = 3;
+  repeated ExpenseLineDetail lines = 4;
+  // One positive subtotal per currency.
+  repeated Money subtotals = 5;
+}
+
+message CreateRecurringExpenseRequest {
+  // 1..200 characters.
+  string description = 1;
+  string note = 2;
+  RecurFreq freq = 3;
+  // 1..365.
+  int32 interval = 4;
+  // "YYYY-MM-DD".
+  string start_on = 5;
+  // Optional. Must be >= start_on.
+  string end_on = 6;
+  // 1..50 lines. One envelope once.
+  repeated ExpenseLine lines = 7;
+}
+
+message CreateRecurringExpenseResponse {
+  RecurringExpense recurring_expense = 1;
+}
+
+message UpdateRecurringExpenseRequest {
+  string recurring_expense_id = 1;
+  string description = 2;
+  string note = 3;
+  RecurFreq freq = 4;
+  int32 interval = 5;
+  string start_on = 6;
+  string end_on = 7;
+  repeated ExpenseLine lines = 8;
+}
+
+message UpdateRecurringExpenseResponse {
+  RecurringExpense recurring_expense = 1;
+}
+
+message DeleteRecurringExpenseRequest {
+  string recurring_expense_id = 1;
+}
+
+message DeleteRecurringExpenseResponse {}
+
+message GetRecurringExpenseRequest {
+  string recurring_expense_id = 1;
+}
+
+message GetRecurringExpenseResponse {
+  RecurringExpense recurring_expense = 1;
+}
+
+message ListRecurringExpensesRequest {}
+
+message ListRecurringExpensesResponse {
+  repeated RecurringExpense recurring_expenses = 1;
+}
+
+message SetPausedRequest {
+  string recurring_expense_id = 1;
+  bool paused = 2;
+}
+
+message SetPausedResponse {
+  RecurringExpense recurring_expense = 1;
+}
+
+message SkipNextRequest {
+  string recurring_expense_id = 1;
+}
+
+message SkipNextResponse {
+  RecurringExpense recurring_expense = 1;
+}
+
+message ListUpcomingRequest {
+  // Window in days from today (user time zone), 1..90.
+  int32 days = 1;
+}
+
+message ListUpcomingResponse {
+  repeated UpcomingOccurrence occurrences = 1;
+}

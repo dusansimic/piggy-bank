@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+// HealthService is a placeholder used in P0 to prove the toolchain end to end.
+// A later phase removes it (the /healthz HTTP endpoint stays).
+service HealthService {
+  // Check returns the status of the server.
+  rpc Check(CheckRequest) returns (CheckResponse);
+}
+
+message CheckRequest {}
+
+message CheckResponse {
+  // status is "ok" when the server is healthy.
+  string status = 1;
+}

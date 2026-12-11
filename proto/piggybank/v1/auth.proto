@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package piggybank.v1;
+
+option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
+
+import "google/protobuf/timestamp.proto";
+import "piggybank/v1/common.proto";
+
+// AuthService handles login, the current user, settings and own sessions.
+// The session id is in the HttpOnly cookie pb_session. Only ListAuthProviders
+// and Login are public. Other RPCs return Unauthenticated without a session.
+// OAuth redirects (GET /auth/{provider}) are plain HTTP, not RPCs.
+service AuthService {
+  // ListAuthProviders returns the enabled OAuth providers. Public.
+  rpc ListAuthProviders(ListAuthProvidersRequest) returns (ListAuthProvidersResponse);
+  // Login checks the password and sets the session cookie. Public.
+  // Errors: Unauthenticated (same text for bad user and bad password),
+  // ResourceExhausted (rate limit).
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // Logout deletes the current session and clears the cookie.
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // GetMe returns the current user.
+  rpc GetMe(GetMeRequest) returns (GetMeResponse);
+  // ChangePassword changes the password. It also sets the first password for
+  // an OAuth-only user (current_password is then not needed).
+  // Errors: InvalidArgument (weak password), PermissionDenied (wrong current password).
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // UpdateSettings changes the time zone and the week start.
+  // Errors: InvalidArgument (unknown time zone, week_start out of range).
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+  // ListMySessions returns all sessions of the current user.
+  rpc ListMySessions(ListMySessionsRequest) returns (ListMySessionsResponse);
+  // RevokeMySession deletes one session of the current user.
+  // Errors: NotFound (also for sessions of other users).
+  rpc RevokeMySession(RevokeMySessionRequest) returns (RevokeMySessionResponse);
+  // ListMyIdentities returns one entry per enabled provider, with the link state.
+  rpc ListMyIdentities(ListMyIdentitiesRequest) returns (ListMyIdentitiesResponse);
+  // UnlinkIdentity removes a linked identity.
+  // Errors: NotFound, FailedPrecondition (it is the last login method:
+  // no password and no other identity).
+  rpc UnlinkIdentity(UnlinkIdentityRequest) returns (UnlinkIdentityResponse);
+}
+
+// User is a user of the application.
+message User {
+  string id = 1;
+  string username = 2;
+  UserRole role = 3;
+  // IANA time zone name, for example "Europe/Belgrade".
+  string timezone = 4;
+  // First day of the week: 0 = Sunday, 1 = Monday ... 6 = Saturday.
+  int32 week_start = 5;
+  // False for OAuth-only users.
+  bool has_password = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+// Session is one login session. It never contains the token.
+message Session {
+  // Opaque session identifier (not the cookie token).
+  string id = 1;
+  // Owner. Set in admin responses.
+  string user_id = 2;
+  // Owner name. Set in admin responses.
+  string username = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp last_seen_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  string user_agent = 7;
+  // Client IP. Empty when unknown.
+  string ip = 8;
+  // True for the session that made the request.
+  bool current = 9;
+}
+
+// AuthProvider is an enabled OAuth provider.
+message AuthProvider {
+  // Provider name, for example "google". Used in /auth/{provider}.
+  string name = 1;
+  // Display name, for example "Google".
+  string display_name = 2;
+}
+
+// Identity is the link state of one OAuth provider for the current user.
+message Identity {
+  // Identity id. Empty when not linked.
+  string id = 1;
+  string provider = 2;
+  string display_name = 3;
+  // Email of the identity. Empty when unknown.
+  string email = 4;
+  // True when the current user has this identity.
+  bool linked = 5;
+  google.protobuf.Timestamp last_login_at = 6;
+}
+
+message ListAuthProvidersRequest {}
+
+message ListAuthProvidersResponse {
+  repeated AuthProvider providers = 1;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  User user = 1;
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  User user = 1;
+}
+
+message ChangePasswordRequest {
+  // Required when the user has a password. Leave empty to set a first password.
+  string current_password = 1;
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {
+  User user = 1;
+}
+
+message UpdateSettingsRequest {
+  // IANA time zone name.
+  string timezone = 1;
+  // 0 = Sunday ... 6 = Saturday.
+  int32 week_start = 2;
+}
+
+message UpdateSettingsResponse {
+  User user = 1;
+}
+
+message ListMySessionsRequest {}
+
+message ListMySessionsResponse {
+  repeated Session sessions = 1;
+}
+
+message RevokeMySessionRequest {
+  string session_id = 1;
+}
+
+message RevokeMySessionResponse {}
+
+message ListMyIdentitiesRequest {}
+
+message ListMyIdentitiesResponse {
+  repeated Identity identities = 1;
+}
+
+message UnlinkIdentityRequest {
+  string identity_id = 1;
+}
+
+message UnlinkIdentityResponse {}
