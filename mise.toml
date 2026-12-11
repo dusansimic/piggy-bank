@@ -27,7 +27,7 @@ container_port = 5432
 proxy = false
 env = { POSTGRES_USER = "piggy", POSTGRES_PASSWORD = "piggy", POSTGRES_DB = "piggy" }
 data_mount = "/var/lib/postgresql"
-ready_cmd = "{{ runtime }} exec {{ container }} pg_isready -U piggy -d piggy"
+ready_cmd = "{{ runtime }} exec {{ container }} pg_isready -h 127.0.0.1 -U piggy -d piggy"   # TCP: the init-time temp server is socket-only
 
 [daemons.api]
 task = "dev:api"
@@ -53,6 +53,7 @@ TEST_DATABASE_URL = "{{ get_env(name='TEST_DATABASE_URL', default='postgres://pi
 
 [vars]
 e2e_port = "{{ 19000 + ((config_root | hash(len=4) | int(base=16)) % 400) }}"   # outside daemon port ranges
+e2e_oidc_port = "{{ 19500 + ((config_root | hash(len=4) | int(base=16)) % 400) }}" # mock OIDC provider; same port inside and outside Compose
 
 # ---------------------------------------------------------------------------
 # Tasks
@@ -251,6 +252,7 @@ run = '''
 #!/usr/bin/env bash
 set -uo pipefail
 export E2E_PORT="{{vars.e2e_port}}"
+export E2E_OIDC_PORT="{{vars.e2e_oidc_port}}"
 export E2E_PROJECT="piggy-e2e-$(printf '%s' "{{config_root}}" | cksum | cut -d' ' -f1)"
 compose=(docker compose --env-file compose.e2e.env -p "$E2E_PROJECT" -f compose.yaml -f compose.e2e.yaml)
 docker build -t piggy-bank:e2e . || exit 1
@@ -284,10 +286,10 @@ run = [
 
 [tasks."ci:integration"]
 description = "CI integration tests; Postgres comes from a service container ($TEST_DATABASE_URL)"
-run = "go -C backend test -race -tags=integration -coverprofile=coverage-integration.out ./..."
+run = "go -C backend test -race -count=1 -tags=integration -coverprofile=coverage-integration.out ./..."
 
 [tasks."ci:e2e"]
-description = "CI e2e tests: the piggy-bank:e2e image is built by the workflow; $E2E_PORT comes from the environment"
+description = "CI e2e tests: the piggy-bank:e2e image is built by the workflow; $E2E_PORT and $E2E_OIDC_PORT come from the environment"
 run = '''
 #!/usr/bin/env bash
 set -uo pipefail
@@ -303,6 +305,7 @@ exit "$status"
 
 [tasks.check]
 description = "Local gate before push"
+daemons = "db"   # subtasks in `run` do not start their own daemons
 run = [
   "mise run --force generate",
   "git diff --exit-code -- backend/internal/gen backend/internal/db/sqlc frontend/src/gen",
