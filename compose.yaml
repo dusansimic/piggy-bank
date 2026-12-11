@@ -1,0 +1,39 @@
+services:
+  db:
+    image: docker.io/library/postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: piggy
+      POSTGRES_DB: piggy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - db-data:/var/lib/postgresql # PG 18+ path
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "piggy", "-d", "piggy"]
+      interval: 5s
+      retries: 10
+  app:
+    image: ${APP_IMAGE:-piggy-bank:latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://piggy:${POSTGRES_PASSWORD}@db:5432/piggy?sslmode=disable
+      API_PORT: "8080"
+      PUBLIC_URL: ${PUBLIC_URL:?e.g. https://piggy.example.org}
+      COOKIE_SECURE: "true"
+      TZ: ${TZ:-Europe/Belgrade}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      OAUTH_STATE_SECRET: ${OAUTH_STATE_SECRET:?32+ random bytes}
+      OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
+      OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080" # reverse proxy (TLS) in front
+    healthcheck:
+      test: ["CMD", "/piggybank", "healthcheck"] # distroless has no curl
+      interval: 10s
+volumes:
+  db-data:
