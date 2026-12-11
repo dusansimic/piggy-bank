@@ -1,0 +1,39 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/db/queries
+    gen:
+      go:
+        package: sqlc
+        out: internal/db/sqlc
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type: github.com/google/uuid.NullUUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type: github.com/jackc/pgx/v5/pgtype.Timestamptz
+          - db_type: date
+            go_type: github.com/jackc/pgx/v5/pgtype.Date
+          - db_type: date
+            nullable: true
+            go_type: github.com/jackc/pgx/v5/pgtype.Date
+          - db_type: inet
+            go_type: net/netip.Addr
+          - db_type: inet
+            nullable: true
+            go_type: net/netip.Addr
+    analyzer:
+      database: false                # generate uses static analysis only; no DB needed
+    database:
+      uri: ${SQLC_VET_DATABASE_URL}   # used by `sqlc vet` (mise run db:vet)
+    rules:
+      - sqlc/db-prepare
