@@ -41,6 +41,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+To run a published image instead of building, see [Images](#images).
+
 The app waits for the database, applies the migrations and starts. It listens on `127.0.0.1:${APP_PORT:-8080}` only.
 
 Create the first user. The password is read from stdin:
@@ -65,12 +67,75 @@ docker compose exec db pg_dump -U piggy piggy > backup.sql
 
 Restore into an empty database with `docker compose exec -T db psql -U piggy piggy < backup.sql`.
 
+### Images
+
+CI publishes a multi-arch image (linux/amd64 and linux/arm64) to GitHub Container Registry on every push to `main` and on every version tag `vX.Y.Z`:
+
+| Tag | When |
+| --- | --- |
+| `ghcr.io/dusansimic/piggy-bank:latest` | latest release tag |
+| `ghcr.io/dusansimic/piggy-bank:X.Y.Z`, `:X.Y`, `:X` | release `vX.Y.Z` |
+| `ghcr.io/dusansimic/piggy-bank:main`, `:sha-<short>` | push to `main` |
+
+To use the image instead of a local build, set it in `.env` and pull:
+
+```sh
+# .env
+APP_IMAGE=ghcr.io/dusansimic/piggy-bank:latest
+```
+
+```sh
+docker compose pull && docker compose up -d --no-build
+```
+
+The images carry a build provenance attestation. Check one with `gh attestation verify oci://ghcr.io/dusansimic/piggy-bank:latest --owner dusansimic`.
+
+### Login with Authentik (OIDC)
+
+Any OpenID Connect provider works. A provider is an OIDC provider when `OAUTH_<NAME>_ISSUER` is set. `<NAME>` becomes the provider key (lower-case): it is in the callback URL `${PUBLIC_URL}/auth/<name>/callback` and in the `--oauth <name>:<email>` invites. Use letters, digits, `_` and `-` (at most 32, first a letter).
+
+In Authentik:
+
+1. Create an **OAuth2/OpenID Provider** (Applications > Providers). Client type: **Confidential**. Redirect URI (strict): `https://piggy.example.org/auth/authentik/callback`, that is `${PUBLIC_URL}/auth/authentik/callback`. Set a **Signing Key**. Scopes: `openid`, `email`, `profile`.
+2. Create an **Application** with that provider. Note its slug.
+3. Copy the client ID and the client secret from the provider.
+
+Then put this in `.env` and run `docker compose up -d`:
+
+```sh
+# issuer URL: https://<authentik-host>/application/o/<app-slug>/
+OAUTH_AUTHENTIK_ISSUER=https://auth.example.org/application/o/piggy-bank/
+OAUTH_AUTHENTIK_CLIENT_ID=...
+OAUTH_AUTHENTIK_CLIENT_SECRET=...
+# optional
+OAUTH_AUTHENTIK_DISPLAY_NAME=Authentik        # button text, default: the name capitalized
+OAUTH_AUTHENTIK_SCOPES="openid email profile" # default
+OAUTH_AUTHENTIK_TRUST_EMAIL=false             # see below
+```
+
+The app reads `<issuer>/.well-known/openid-configuration` on first use, not at start. When Authentik is down, the app still starts and the button shows "provider not reachable" until discovery works (retries with a growing delay, up to one minute).
+
+First login: users are never created by a login. Invite an existing user, then they click the Authentik button:
+
+```sh
+docker compose exec app /piggybank user create --username you --oauth authentik:you@example.org   # new user, password from stdin
+docker compose exec app /piggybank user link --username you --oauth authentik:you@example.org     # existing user
+```
+
+Or log in with the password and press "Connect" for the provider in Settings.
+
+**Email verification and `OAUTH_<NAME>_TRUST_EMAIL`.** An invite is claimed only when the provider says the email is verified (`email_verified` claim, `true` or `"true"`). Since authentik 2025.10 the default `email` scope mapping returns `email_verified: false`, because authentik cannot know whether the user controls the address ([authentik docs](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/)). So with the default mapping the first login through an invite fails with "not linked". Choose one:
+
+- Set `OAUTH_AUTHENTIK_TRUST_EMAIL=true`. Do this only when only admins can set user emails in Authentik (no self-service email change, no open enrollment). Then anyone who can set an email at the provider can take over an invite.
+- Or create a custom `email` scope mapping that returns `email_verified: True` (or the result of an email verification stage), and use it instead of the default mapping on the provider (do not assign both).
+
+Later logins match the provider's stable user id (`sub`), never the email, so they work without the flag. Linking from Settings does not need a verified email.
+
+Security notes: the app uses the authorization code flow with PKCE (S256) and a nonce. It checks `iss`, `aud`, `exp` and the nonce of the ID token. It does not verify the ID token signature: the token comes straight from the token endpoint over the (TLS) back channel, which the OIDC specification allows (Core 3.1.3.7). Use an `https://` issuer.
+
 ### Google login (optional)
 
-1. In the Google Cloud console, create an OAuth client of type "Web application".
-2. Add the authorized redirect URI `${PUBLIC_URL}/auth/google/callback`, for example `https://piggy.example.org/auth/google/callback`.
-3. Put the client ID and secret in `.env` as `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET`, then run `docker compose up -d`.
-4. Invite the identity of a user: `docker compose exec app /piggybank user link --username you --oauth google:you@example.com`.
+Create an OAuth client of type "Web application" in the Google Cloud console with the redirect URI `${PUBLIC_URL}/auth/google/callback`. Set `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` in `.env`, run `docker compose up -d` and invite users with `--oauth google:you@example.com`. Google emails are verified by Google, so no extra setting is needed.
 
 ### Try the production stack locally
 
