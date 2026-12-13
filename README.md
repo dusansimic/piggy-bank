@@ -37,7 +37,8 @@ piggy-bank runs as two containers: the app (one Go binary that serves the API an
 
 ```sh
 cp .env.example .env
-# edit .env: POSTGRES_PASSWORD, PUBLIC_URL, OAUTH_STATE_SECRET (openssl rand -base64 48)
+# edit .env: POSTGRES_PASSWORD, PUBLIC_URL, OAUTH_STATE_SECRET (openssl rand -base64 48),
+# and SECRET_KEY (openssl rand -base64 32) if you add identity providers in the admin UI
 docker compose up -d --build
 ```
 
@@ -140,7 +141,7 @@ docker compose exec app /piggybank user create --username you --oauth authentik:
 docker compose exec app /piggybank user link --username you --oauth authentik:you@example.org     # existing user
 ```
 
-Or log in with the password and press "Connect" for the provider in Settings.
+You can also create the user and the invite in the [admin UI](#admin-ui-users-and-identity-providers). Or log in with the password and press "Connect" for the provider in Settings.
 
 **Email verification for any OIDC provider.** An invite is claimed only when the provider says the email is verified (`email_verified` claim, `true` or `"true"`), or when `OAUTH_<NAME>_TRUST_EMAIL=true`. With the flag, anyone who can set an email at the provider can take over an invite for that email, so use it only for providers where admins control the emails. Later logins match the provider's stable user id (`sub`), never the email.
 
@@ -149,6 +150,38 @@ Security notes: the app uses the authorization code flow with PKCE (S256) and a 
 ### Google login (optional)
 
 Create an OAuth client of type "Web application" in the Google Cloud console with the redirect URI `${PUBLIC_URL}/auth/google/callback`. Set `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` in `.env`, run `docker compose up -d` and invite users with `--oauth google:you@example.com`. Google emails are verified by Google, so no extra setting is needed.
+
+### Admin UI: users and identity providers
+
+Admins can create users and manage identity providers in the app. Open **Admin** in the side menu.
+
+**Users.** The **Users** tab has a **New user** button. A new user gets a password, an OAuth invite, or both. The password can be generated. The **Invite** button on a user adds an invite for an existing user. You can still use the CLI (`user create`, `user link`).
+
+**Identity providers.** There are two kinds of providers:
+
+- **Environment providers** come from `OAUTH_<NAME>_*` variables in `.env`. The UI shows them read-only. You cannot edit or delete them in the UI.
+- **UI providers** are stored in the database. You add, edit, disable and delete them in the **Identity providers** tab. Types: OIDC (for example Authentik) and Google.
+
+When an environment provider and a UI provider have the same name, the environment provider wins. Use a different name for the UI provider.
+
+To add a provider:
+
+1. Press **Add provider**. Choose a name (lower-case letters, digits, `-` and `_`; first a letter). The name is in the callback URL and in invites.
+2. Copy the **Callback URL** (`${PUBLIC_URL}/auth/<name>/callback`) and register it as a redirect URI at the provider.
+3. Enter the client ID and the client secret. For OIDC, enter the issuer URL and press **Test** to check it.
+4. Press **Add provider**. The login page shows the new button within a few seconds. Other app instances see the change at the next scheduler tick.
+
+> [!WARNING]
+> **Trust email addresses.** With this option, anyone who can set an email at the provider can take over an invite for that email. Use it only when admins control the emails at the provider. The default is off.
+
+The **email_verified** rule from the Authentik section applies to UI providers too. An invite works only when the provider says the email is verified, or when you turn on **Trust email addresses** for the provider.
+
+**Delete and disable.** The app refuses to delete or disable a provider when a user would have no way to log in (OAuth-only users with no other login). The message names these users. Set a password for them or add another login first. A delete also removes the linked logins and the invites of that provider. The confirm dialog shows how many. A disabled provider keeps its data and you can enable it again.
+
+**Secrets.** Two secrets are needed for the UI:
+
+- `OAUTH_STATE_SECRET` signs the OAuth state cookie. It is required for any OAuth login, including UI providers.
+- `SECRET_KEY` encrypts the client secrets of UI providers in the database. Use the base64 text of at least 32 random bytes: `openssl rand -base64 32`. Without `SECRET_KEY`, the app starts, but you cannot add or load UI providers. A wrong value (bad base64 or fewer than 32 bytes) stops the start. If you lose or change the key, the stored client secrets cannot be read. The provider shows an error, and you must enter the client secret again. Keep a copy of the key.
 
 ### Try the production stack locally
 
