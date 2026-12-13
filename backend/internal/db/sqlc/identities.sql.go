@@ -42,6 +42,41 @@ func (q *Queries) ClaimInvite(ctx context.Context, arg ClaimInviteParams) (UserI
 	return i, err
 }
 
+const countIdentitiesByProvider = `-- name: CountIdentitiesByProvider :many
+SELECT provider,
+       (count(*) FILTER (WHERE provider_user_id IS NOT NULL))::bigint AS linked,
+       (count(*) FILTER (WHERE provider_user_id IS NULL))::bigint AS invited
+FROM user_identities
+GROUP BY provider
+`
+
+type CountIdentitiesByProviderRow struct {
+	Provider string `json:"provider"`
+	Linked   int64  `json:"linked"`
+	Invited  int64  `json:"invited"`
+}
+
+// linked = has a provider user id; invited = pending invite.
+func (q *Queries) CountIdentitiesByProvider(ctx context.Context) ([]CountIdentitiesByProviderRow, error) {
+	rows, err := q.db.Query(ctx, countIdentitiesByProvider)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountIdentitiesByProviderRow{}
+	for rows.Next() {
+		var i CountIdentitiesByProviderRow
+		if err := rows.Scan(&i.Provider, &i.Linked, &i.Invited); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countIdentitiesByUser = `-- name: CountIdentitiesByUser :one
 SELECT count(*)::bigint FROM user_identities WHERE user_id = $1
 `
@@ -88,6 +123,18 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 		&i.LastLoginAt,
 	)
 	return i, err
+}
+
+const deleteIdentitiesByProvider = `-- name: DeleteIdentitiesByProvider :execrows
+DELETE FROM user_identities WHERE provider = $1
+`
+
+func (q *Queries) DeleteIdentitiesByProvider(ctx context.Context, provider string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteIdentitiesByProvider, provider)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteIdentity = `-- name: DeleteIdentity :execrows
@@ -207,6 +254,37 @@ func (q *Queries) ListIdentitiesByUser(ctx context.Context, userID uuid.UUID) ([
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLockoutUsersForProvider = `-- name: ListLockoutUsersForProvider :many
+SELECT u.username FROM users u
+JOIN user_identities i ON i.user_id = u.id AND i.provider = $1
+WHERE u.password_hash IS NULL
+  AND NOT EXISTS (SELECT 1 FROM user_identities o
+                  WHERE o.user_id = u.id AND o.provider <> $1 AND o.provider_user_id IS NOT NULL)
+ORDER BY u.username
+`
+
+// Users who can log in only through this provider: no password, no other linked identity.
+// The join takes linked identities and pending invites.
+func (q *Queries) ListLockoutUsersForProvider(ctx context.Context, provider string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listLockoutUsersForProvider, provider)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var username string
+		if err := rows.Scan(&username); err != nil {
+			return nil, err
+		}
+		items = append(items, username)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
