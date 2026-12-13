@@ -138,6 +138,8 @@ function ProviderForm({
 	} | null>(null);
 
 	function setServerError(name: FieldName, text: string | undefined) {
+		// Fields that are not on screen have no meta yet. Skip them.
+		if (!form.getFieldMeta(name)) return;
 		form.setFieldMeta(name, (m) => ({
 			...m,
 			errorMap: { ...m.errorMap, onServer: text },
