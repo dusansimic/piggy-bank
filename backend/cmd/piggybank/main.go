@@ -21,8 +21,10 @@ import (
 	"github.com/dusansimic/piggy-bank/backend/internal/config"
 	"github.com/dusansimic/piggy-bank/backend/internal/db"
 	"github.com/dusansimic/piggy-bank/backend/internal/httpserver"
+	"github.com/dusansimic/piggy-bank/backend/internal/idp"
 	"github.com/dusansimic/piggy-bank/backend/internal/oauth"
 	"github.com/dusansimic/piggy-bank/backend/internal/scheduler"
+	"github.com/dusansimic/piggy-bank/backend/internal/secret"
 	"github.com/dusansimic/piggy-bank/backend/internal/web"
 )
 
@@ -83,9 +85,16 @@ func serve(args []string) error {
 	}
 	logger := newLogger(cfg)
 	slog.SetDefault(logger)
+	// Providers from the environment must be valid: a mistake stops the start.
 	providers, err := oauth.NewRegistryFromConfig(cfg.OAuth, cfg.Origin())
 	if err != nil {
 		return err
+	}
+	var box *secret.Box
+	if cfg.SecretKey != nil {
+		if box, err = secret.NewBox(cfg.SecretKey); err != nil {
+			return err
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -103,8 +112,20 @@ func serve(args []string) error {
 		}
 	}
 
+	manager := &idp.Manager{
+		Env: cfg.OAuth, Store: store, Box: box, StateKeyOK: len(cfg.OAuthStateSecret) > 0,
+		Origin: cfg.Origin(), Registry: providers, Logger: logger,
+	}
+	// A failure here is not fatal: the server starts with the providers from the environment.
+	if err := manager.Reload(ctx); err != nil {
+		logger.Error("load identity providers from the database failed", "error", err)
+	}
+	if reason := manager.ManagementDisabledReason(); reason != "" {
+		logger.Info("identity providers cannot be managed in the admin UI", "reason", reason)
+	}
+
 	handler := httpserver.NewHandler(httpserver.Deps{
-		Config: cfg, Store: store, Logger: logger, Providers: providers, Web: web.FS(),
+		Config: cfg, Store: store, Logger: logger, Providers: providers, IDP: manager, Web: web.FS(),
 	})
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", strconv.Itoa(cfg.APIPort)),
@@ -114,7 +135,8 @@ func serve(args []string) error {
 	}
 
 	sched := scheduler.New(store, clock.System{}, logger, cfg.SchedulerInterval,
-		scheduler.WithSessionCleaner(auth.NewManager(store, clock.System{}, cfg.CookieSecure)))
+		scheduler.WithSessionCleaner(auth.NewManager(store, clock.System{}, cfg.CookieSecure)),
+		scheduler.WithReloader(manager.Reload))
 	schedCtx, stopSched := context.WithCancel(ctx)
 	schedDone := make(chan struct{})
 	go func() {

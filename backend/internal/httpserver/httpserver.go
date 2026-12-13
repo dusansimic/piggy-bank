@@ -15,6 +15,7 @@ import (
 	"github.com/dusansimic/piggy-bank/backend/internal/config"
 	"github.com/dusansimic/piggy-bank/backend/internal/db"
 	"github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1/piggybankv1connect"
+	"github.com/dusansimic/piggy-bank/backend/internal/idp"
 	"github.com/dusansimic/piggy-bank/backend/internal/oauth"
 	"github.com/dusansimic/piggy-bank/backend/internal/service"
 )
@@ -26,6 +27,7 @@ type Deps struct {
 	Clock     clock.Clock // default: clock.System
 	Logger    *slog.Logger
 	Providers *oauth.Registry // enabled OAuth providers; may be nil
+	IDP       *idp.Manager    // loads providers from env and database into Providers; may be nil
 	Web       fs.FS           // frontend files; nil = none (every SPA path is a 404)
 }
 
@@ -62,7 +64,9 @@ func NewConnectServer(d Deps) *connect.Server {
 	piggybankv1connect.RegisterAuthServiceHandler(server, service.NewAuthService(service.AuthDeps{
 		Store: d.Store, Sessions: sessions, Clock: d.Clock, Providers: d.Providers, TrustProxy: d.Config.TrustProxy,
 	}))
-	piggybankv1connect.RegisterAdminServiceHandler(server, service.NewAdminService(d.Store))
+	piggybankv1connect.RegisterAdminServiceHandler(server, service.NewAdminService(service.AdminDeps{
+		Store: d.Store, IDP: d.IDP, Providers: d.Providers, PublicOrigin: d.Config.Origin(),
+	}))
 	piggybankv1connect.RegisterCurrencyServiceHandler(server, service.NewCurrencyService(d.Store))
 	piggybankv1connect.RegisterAccountServiceHandler(server, service.NewAccountService(d.Store, d.Clock))
 	piggybankv1connect.RegisterEnvelopeServiceHandler(server, service.NewEnvelopeService(d.Store, d.Clock))

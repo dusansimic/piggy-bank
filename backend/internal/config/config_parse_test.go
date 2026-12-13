@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"bytes"
+	"encoding/base64"
 	"log/slog"
 	"strings"
 	"testing"
@@ -125,6 +127,46 @@ func TestValidProviderName(t *testing.T) {
 	} {
 		if got := config.ValidProviderName(name); got != want {
 			t.Errorf("ValidProviderName(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
+func TestParseSecretKey(t *testing.T) {
+	good := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
+	cfg, err := config.Parse([]string{"SECRET_KEY=" + good})
+	if err != nil || len(cfg.SecretKey) != 32 {
+		t.Fatalf("good key: %v, %d bytes", err, len(cfg.SecretKey))
+	}
+	cfg, err = config.Parse(nil)
+	if err != nil || cfg.SecretKey != nil {
+		t.Fatalf("unset key: %v, %v", err, cfg.SecretKey)
+	}
+	for name, v := range map[string]string{
+		"bad base64": "not base64 !!!",
+		"url base64": base64.URLEncoding.EncodeToString(bytes.Repeat([]byte{0xfb}, 32)),
+		"too short":  base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 31)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := config.Parse([]string{"SECRET_KEY=" + v})
+			if err == nil || !strings.Contains(err.Error(), "SECRET_KEY") {
+				t.Fatalf("error = %v", err)
+			}
+			if strings.Contains(err.Error(), v) {
+				t.Fatalf("error must not contain the key: %v", err)
+			}
+		})
+	}
+}
+
+func TestValidateIssuer(t *testing.T) {
+	for _, ok := range []string{"https://auth.example.com/application/o/piggy/", "http://127.0.0.1:9000/app"} {
+		if err := config.ValidateIssuer(ok); err != nil {
+			t.Errorf("ValidateIssuer(%q) = %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"", "ftp://x/", "https://", "auth.example.com", "https://a/b?x=1", "https://a/b#f", "https://u:p@a/"} {
+		if err := config.ValidateIssuer(bad); err == nil {
+			t.Errorf("ValidateIssuer(%q) = nil", bad)
 		}
 	}
 }

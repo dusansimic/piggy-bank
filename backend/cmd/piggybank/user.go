@@ -10,23 +10,19 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"syscall"
 	"text/tabwriter"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/term"
 
 	"github.com/dusansimic/piggy-bank/backend/internal/auth"
-	"github.com/dusansimic/piggy-bank/backend/internal/config"
 	"github.com/dusansimic/piggy-bank/backend/internal/db"
 	"github.com/dusansimic/piggy-bank/backend/internal/db/sqlc"
-	"github.com/dusansimic/piggy-bank/backend/internal/oauth"
 	"github.com/dusansimic/piggy-bank/backend/internal/service"
 )
 
@@ -44,8 +40,6 @@ commands:
 
 uses $DATABASE_URL
 `
-
-var usernameRE = regexp.MustCompile(`^[A-Za-z0-9._-]{2,64}$`)
 
 func user(args []string) error {
 	if len(args) == 0 {
@@ -80,7 +74,7 @@ func userCreate(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if !usernameRE.MatchString(*username) {
+	if service.ValidateUsername(*username) != nil {
 		return errors.New("--username is required: 2 to 64 characters from A-Z a-z 0-9 . _ -")
 	}
 	zone := *tz
@@ -90,7 +84,7 @@ func userCreate(args []string) error {
 	if err := service.ValidateTimezone(zone); err != nil {
 		return fmt.Errorf("--timezone %q: %w", zone, err)
 	}
-	var invite *invite
+	var invite *service.Invite
 	if *oauthSpec != "" {
 		var err error
 		if invite, err = parseInvite(*oauthSpec); err != nil {
@@ -98,17 +92,15 @@ func userCreate(args []string) error {
 		}
 	}
 
-	var hash pgtype.Text
+	var hash string
 	if !*noPassword {
 		pw, err := readNewPassword()
 		if err != nil {
 			return err
 		}
-		h, err := auth.HashPassword(pw)
-		if err != nil {
+		if hash, err = auth.HashPassword(pw); err != nil {
 			return err
 		}
-		hash = pgtype.Text{String: h, Valid: true}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -123,20 +115,8 @@ func userCreate(args []string) error {
 	if *admin {
 		role = sqlc.UserRoleAdmin
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return err
-	}
-	err = store.InTx(ctx, func(q *sqlc.Queries) error {
-		if _, err := q.CreateUser(ctx, sqlc.CreateUserParams{
-			ID: id, Username: *username, PasswordHash: hash, Role: role, Timezone: zone, WeekStart: 1,
-		}); err != nil {
-			return err
-		}
-		if invite != nil {
-			return createInvite(ctx, q, id, invite)
-		}
-		return nil
+	_, err = service.CreateUser(ctx, store, service.NewUser{
+		Username: *username, PasswordHash: hash, Role: role, Timezone: zone, WeekStart: 1, Invite: invite,
 	})
 	if err != nil {
 		return friendlyDBError(err, *username)
@@ -218,12 +198,12 @@ func userLink(args []string) error {
 		if err != nil {
 			return err
 		}
-		return createInvite(ctx, q, u.ID, inv)
+		return service.CreateInvite(ctx, q, u.ID, inv)
 	})
 	if err != nil {
 		return friendlyDBError(err, *username)
 	}
-	fmt.Printf("invited %s for %s (log in with %s; the email must be verified there)\n", inv.email, *username, inv.provider)
+	fmt.Printf("invited %s for %s (log in with %s; the email must be verified there)\n", inv.Email, *username, inv.Provider)
 	return nil
 }
 
@@ -271,32 +251,18 @@ func printUsers(ctx context.Context, store *db.Store, out io.Writer) error {
 	return tw.Flush()
 }
 
-type invite struct{ provider, email string }
-
-// parseInvite parses "provider:email".
-func parseInvite(spec string) (*invite, error) {
-	provider, email, ok := strings.Cut(spec, ":")
-	provider = strings.ToLower(strings.TrimSpace(provider))
-	email = oauth.NormalizeEmail(email)
-	if !ok || provider == "" || !strings.Contains(email, "@") {
+// parseInvite parses "provider:email" from the --oauth flag.
+func parseInvite(spec string) (*service.Invite, error) {
+	inv, err := service.ParseInvite(spec)
+	switch {
+	case errors.Is(err, service.ErrInviteProvider):
+		provider, _, _ := strings.Cut(spec, ":")
+		return nil, fmt.Errorf("--oauth: invalid provider name %q (use the name from OAUTH_<NAME>_CLIENT_ID, lower-case)",
+			strings.ToLower(strings.TrimSpace(provider)))
+	case err != nil:
 		return nil, fmt.Errorf("--oauth %q: use provider:email, for example google:me@example.com", spec)
 	}
-	if !config.ValidProviderName(provider) {
-		return nil, fmt.Errorf("--oauth: invalid provider name %q (use the name from OAUTH_<NAME>_CLIENT_ID, lower-case)", provider)
-	}
-	return &invite{provider: provider, email: email}, nil
-}
-
-// createInvite adds an identity without provider_user_id. It is filled on the first verified login.
-func createInvite(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, inv *invite) error {
-	id, err := uuid.NewV7()
-	if err != nil {
-		return err
-	}
-	_, err = q.CreateIdentity(ctx, sqlc.CreateIdentityParams{
-		ID: id, UserID: userID, Provider: inv.provider, Email: pgtype.Text{String: inv.email, Valid: true},
-	})
-	return err
+	return inv, nil
 }
 
 func friendlyDBError(err error, username string) error {
