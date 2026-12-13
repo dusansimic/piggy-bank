@@ -21,6 +21,8 @@ type ConfirmDialogProps = {
 	description: string;
 	confirmLabel: string;
 	onConfirm: () => void;
+	/** Shown in the dialog, for example when the action failed. */
+	error?: string | null;
 };
 
 export function ConfirmDialog({
@@ -31,6 +33,7 @@ export function ConfirmDialog({
 	description,
 	confirmLabel,
 	onConfirm,
+	error,
 }: ConfirmDialogProps) {
 	return (
 		<AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -42,6 +45,11 @@ export function ConfirmDialog({
 					<AlertDialogTitle>{title}</AlertDialogTitle>
 					<AlertDialogDescription>{description}</AlertDialogDescription>
 				</AlertDialogHeader>
+				{error ? (
+					<p role="alert" className="text-sm text-destructive">
+						{error}
+					</p>
+				) : null}
 				<AlertDialogFooter>
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
 					<AlertDialogAction onClick={onConfirm}>

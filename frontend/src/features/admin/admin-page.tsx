@@ -11,17 +11,30 @@ import { toast } from "sonner";
 import { SessionsList } from "@/components/sessions-list";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminService } from "@/gen/piggybank/v1/admin_pb";
 import { UserRole } from "@/gen/piggybank/v1/common_pb";
 import { errorMessage } from "@/lib/errors";
+import { CreateUserDialog } from "./create-user-dialog";
+import { IdentityProvidersCard } from "./identity-providers-card";
+import { InviteDialog } from "./invite-dialog";
 
 function UsersCard() {
 	const users = useQuery(AdminService.method.listUsers, {});
+	const [creating, setCreating] = useState(false);
+	const [inviting, setInviting] = useState<{
+		id: string;
+		username: string;
+	} | null>(null);
 	return (
 		<Card>
-			<CardHeader>
+			<CardHeader className="flex flex-row items-center justify-between gap-2">
 				<CardTitle>Users</CardTitle>
+				<Button size="sm" onClick={() => setCreating(true)}>
+					New user
+				</Button>
 			</CardHeader>
 			<CardContent>
 				{users.isPending ? (
@@ -48,11 +61,33 @@ function UsersCard() {
 										Created {format(timestampDate(u.createdAt), "d MMM yyyy")}
 									</span>
 								) : null}
+								<Button
+									variant="outline"
+									size="sm"
+									className="ml-auto"
+									aria-label={`Invite ${u.username}`}
+									onClick={() =>
+										setInviting({ id: u.id, username: u.username })
+									}
+								>
+									Invite
+								</Button>
 							</li>
 						))}
 					</ul>
 				)}
 			</CardContent>
+			{creating ? <CreateUserDialog open onOpenChange={setCreating} /> : null}
+			{inviting ? (
+				<InviteDialog
+					open
+					onOpenChange={(o) => {
+						if (!o) setInviting(null);
+					}}
+					userId={inviting.id}
+					username={inviting.username}
+				/>
+			) : null}
 		</Card>
 	);
 }
@@ -111,8 +146,22 @@ export function AdminPage() {
 	return (
 		<div className="space-y-6">
 			<h1 className="text-2xl font-semibold">Admin</h1>
-			<UsersCard />
-			<SessionsCard />
+			<Tabs defaultValue="users">
+				<TabsList>
+					<TabsTrigger value="users">Users</TabsTrigger>
+					<TabsTrigger value="providers">Identity providers</TabsTrigger>
+					<TabsTrigger value="sessions">Sessions</TabsTrigger>
+				</TabsList>
+				<TabsContent value="users">
+					<UsersCard />
+				</TabsContent>
+				<TabsContent value="providers">
+					<IdentityProvidersCard />
+				</TabsContent>
+				<TabsContent value="sessions">
+					<SessionsCard />
+				</TabsContent>
+			</Tabs>
 		</div>
 	);
 }
