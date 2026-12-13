@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/markbates/goth"
 	"github.com/markbates/goth/providers/google"
@@ -124,21 +125,65 @@ func KnownNames() []string {
 	return out
 }
 
-// Registry holds the enabled providers.
-type Registry struct {
-	byName map[string]Provider
-	names  []string
+// Kind tells how BuildProvider makes a provider.
+type Kind string
+
+const (
+	// KindAuto picks the kind from the config: with an issuer it is OIDC, else the built-in
+	// provider with the same name. Environment providers use it.
+	KindAuto Kind = ""
+	// KindOIDC is a generic OpenID Connect provider. The issuer is required.
+	KindOIDC Kind = "oidc"
+	// KindGoogle is the built-in Google provider, under any name.
+	KindGoogle Kind = "google"
+)
+
+// CallbackURL is the redirect URI of a provider: <origin>/auth/<name>/callback.
+func CallbackURL(publicOrigin, name string) string {
+	return strings.TrimSuffix(publicOrigin, "/") + "/auth/" + name + "/callback"
 }
 
-// NewRegistry returns a registry of the given providers (also used by tests with fakes).
-func NewRegistry(providers ...Provider) *Registry {
-	r := &Registry{byName: make(map[string]Provider, len(providers))}
-	for _, p := range providers {
-		r.byName[p.Name()] = p
-		r.names = append(r.names, p.Name())
+// BuildProvider makes one provider from its credentials. No network call is made here: OIDC
+// discovery runs on first use.
+func BuildProvider(name string, c config.OAuthCredentials, kind Kind, publicOrigin string) (Provider, error) {
+	up := strings.ToUpper(name)
+	cb := CallbackURL(publicOrigin, name)
+	if kind == KindAuto {
+		kind = KindGoogle
+		if c.IsOIDC() {
+			kind = KindOIDC
+		} else if _, ok := knownProviders[name]; !ok {
+			return nil, fmt.Errorf("OAUTH_%s_*: set OAUTH_%s_ISSUER for an OpenID Connect provider (built-in without issuer: %s)",
+				up, up, strings.Join(KnownNames(), ", "))
+		}
 	}
-	sort.Strings(r.names)
-	return r
+	switch kind {
+	case KindOIDC:
+		if !c.IsOIDC() {
+			return nil, fmt.Errorf("provider %q: an issuer is required for an OpenID Connect provider", name)
+		}
+		return NewOIDC(OIDCConfig{
+			Name: name, DisplayName: c.DisplayName, Issuer: c.Issuer,
+			ClientID: c.ClientID, ClientSecret: c.ClientSecret, CallbackURL: cb,
+			Scopes: c.Scopes, TrustEmail: c.TrustEmail,
+		}), nil
+	case KindGoogle:
+		if c.IsOIDC() {
+			return nil, fmt.Errorf("provider %q: the built-in Google provider has no issuer", name)
+		}
+		if c.HasScopes || c.HasTrustEmail {
+			return nil, fmt.Errorf("OAUTH_%s_SCOPES and OAUTH_%s_TRUST_EMAIL only work with OAUTH_%s_ISSUER", up, up, up)
+		}
+		f := knownProviders["google"]
+		display := f.display
+		if c.DisplayName != "" {
+			display = c.DisplayName
+		}
+		gp := f.build(c.ClientID, c.ClientSecret, cb)
+		gp.SetName(name)
+		return NewGoth(gp, display, f.verified), nil
+	}
+	return nil, fmt.Errorf("provider %q: unknown kind %q", name, kind)
 }
 
 // NewRegistryFromConfig builds the enabled providers from the config. A provider with an
@@ -149,32 +194,12 @@ func NewRegistryFromConfig(creds map[string]config.OAuthCredentials, publicOrigi
 	var providers []Provider
 	var errs []error
 	for name, c := range creds {
-		up := strings.ToUpper(name)
-		cb := strings.TrimSuffix(publicOrigin, "/") + "/auth/" + name + "/callback"
-		if c.IsOIDC() {
-			providers = append(providers, NewOIDC(OIDCConfig{
-				Name: name, DisplayName: c.DisplayName, Issuer: c.Issuer,
-				ClientID: c.ClientID, ClientSecret: c.ClientSecret, CallbackURL: cb,
-				Scopes: c.Scopes, TrustEmail: c.TrustEmail,
-			}))
+		p, err := BuildProvider(name, c, KindAuto, publicOrigin)
+		if err != nil {
+			errs = append(errs, err)
 			continue
 		}
-		f, ok := knownProviders[name]
-		if !ok {
-			errs = append(errs, fmt.Errorf("OAUTH_%s_*: set OAUTH_%s_ISSUER for an OpenID Connect provider (built-in without issuer: %s)",
-				up, up, strings.Join(KnownNames(), ", ")))
-			continue
-		}
-		if c.HasScopes || c.HasTrustEmail {
-			errs = append(errs, fmt.Errorf("OAUTH_%s_SCOPES and OAUTH_%s_TRUST_EMAIL only work with OAUTH_%s_ISSUER", up, up, up))
-			continue
-		}
-		display := f.display
-		if c.DisplayName != "" {
-			display = c.DisplayName
-		}
-		gp := f.build(c.ClientID, c.ClientSecret, cb)
-		providers = append(providers, NewGoth(gp, display, f.verified))
+		providers = append(providers, p)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
@@ -182,12 +207,49 @@ func NewRegistryFromConfig(creds map[string]config.OAuthCredentials, publicOrigi
 	return NewRegistry(providers...), nil
 }
 
+// Registry holds the enabled providers. Replace swaps the whole set at once, so readers
+// always see a complete snapshot. It is safe for concurrent use. A nil *Registry is empty.
+type Registry struct {
+	snap atomic.Pointer[registrySnapshot]
+}
+
+type registrySnapshot struct {
+	byName map[string]Provider
+	names  []string
+}
+
+func newSnapshot(providers []Provider) *registrySnapshot {
+	s := &registrySnapshot{byName: make(map[string]Provider, len(providers))}
+	for _, p := range providers {
+		if _, dup := s.byName[p.Name()]; !dup {
+			s.names = append(s.names, p.Name())
+		}
+		s.byName[p.Name()] = p
+	}
+	sort.Strings(s.names)
+	return s
+}
+
+// NewRegistry returns a registry of the given providers (also used by tests with fakes).
+func NewRegistry(providers ...Provider) *Registry {
+	r := &Registry{}
+	r.snap.Store(newSnapshot(providers))
+	return r
+}
+
+// Replace swaps the providers of the registry.
+func (r *Registry) Replace(providers ...Provider) { r.snap.Store(newSnapshot(providers)) }
+
 // Get returns the enabled provider with that name.
 func (r *Registry) Get(name string) (Provider, bool) {
 	if r == nil {
 		return nil, false
 	}
-	p, ok := r.byName[name]
+	s := r.snap.Load()
+	if s == nil {
+		return nil, false
+	}
+	p, ok := s.byName[name]
 	return p, ok
 }
 
@@ -196,9 +258,13 @@ func (r *Registry) List() []Provider {
 	if r == nil {
 		return nil
 	}
-	out := make([]Provider, 0, len(r.names))
-	for _, n := range r.names {
-		out = append(out, r.byName[n])
+	s := r.snap.Load()
+	if s == nil {
+		return nil
+	}
+	out := make([]Provider, 0, len(s.names))
+	for _, n := range s.names {
+		out = append(out, s.byName[n])
 	}
 	return out
 }

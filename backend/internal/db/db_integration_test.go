@@ -144,8 +144,8 @@ func TestMigrateUpDownUp(t *testing.T) {
 	const publicTables = "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'goose_db_version'"
 	const publicTypes = "SELECT count(*) FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public' AND t.typtype = 'e'"
 
-	if got := count(publicTables); got != 15 {
-		t.Fatalf("tables after up: got %d, want 15", got)
+	if got := count(publicTables); got != 16 {
+		t.Fatalf("tables after up: got %d, want 16", got)
 	}
 	if got := count("SELECT count(*) FROM currencies"); got < 150 {
 		t.Fatalf("currencies seeded: %d", got)
@@ -162,8 +162,8 @@ func TestMigrateUpDownUp(t *testing.T) {
 	if err := db.MigrateUp(ctx, s.Pool()); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
-	if got := count(publicTables); got != 15 {
-		t.Fatalf("tables after second up: got %d, want 15", got)
+	if got := count(publicTables); got != 16 {
+		t.Fatalf("tables after second up: got %d, want 16", got)
 	}
 	status, err := db.MigrateStatus(ctx, s.Pool())
 	if err != nil || len(status) == 0 {

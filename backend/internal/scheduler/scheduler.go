@@ -64,6 +64,7 @@ type Scheduler struct {
 	batchSize  int32
 	maxCatchUp int
 	cleaner    SessionCleaner
+	reloader   func(ctx context.Context) error
 
 	mu          sync.Mutex
 	lastCleanup time.Time
@@ -82,6 +83,12 @@ func WithMaxCatchUp(n int) Option { return func(s *Scheduler) { s.maxCatchUp = n
 
 // WithSessionCleaner enables the hourly deletion of expired sessions.
 func WithSessionCleaner(c SessionCleaner) Option { return func(s *Scheduler) { s.cleaner = c } }
+
+// WithReloader runs fn on each tick. The server uses it to reload the identity providers, so
+// changes made by another replica show up within one interval. Errors are logged.
+func WithReloader(fn func(ctx context.Context) error) Option {
+	return func(s *Scheduler) { s.reloader = fn }
+}
 
 // New returns a Scheduler. interval is the time between two ticks.
 func New(store *db.Store, c clock.Clock, logger *slog.Logger, interval time.Duration, opts ...Option) *Scheduler {
@@ -123,6 +130,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 	}
 	if ctx.Err() != nil {
 		return
+	}
+	if s.reloader != nil {
+		if err := s.reloader(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("scheduled reload failed", "error", err)
+		}
 	}
 	s.mu.Lock()
 	due := s.cleaner != nil && s.clock.Now().Sub(s.lastCleanup) >= CleanupInterval

@@ -3,6 +3,7 @@
 package oauth_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -22,8 +23,10 @@ import (
 	"github.com/dusansimic/piggy-bank/backend/internal/clock"
 	"github.com/dusansimic/piggy-bank/backend/internal/db"
 	"github.com/dusansimic/piggy-bank/backend/internal/db/sqlc"
+	"github.com/dusansimic/piggy-bank/backend/internal/idp"
 	"github.com/dusansimic/piggy-bank/backend/internal/oauth"
 	"github.com/dusansimic/piggy-bank/backend/internal/oauth/oauthtest"
+	"github.com/dusansimic/piggy-bank/backend/internal/secret"
 	"github.com/dusansimic/piggy-bank/backend/internal/testdb"
 )
 
@@ -481,5 +484,69 @@ func TestCallbackRateLimitPerIP(t *testing.T) {
 	}
 	if rec := e.callback("x", "y"); rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("6th attempt: status %d, want 429", rec.Code)
+	}
+}
+
+// A provider that an admin adds is live at once (no restart): its begin and callback work and
+// an invited user can log in. When the row is deleted, the provider is gone again.
+func TestProviderAddedThroughManager(t *testing.T) {
+	store := testdb.New(t)
+	clk := clock.NewFake(time.Now())
+	srv := oauthtest.NewOIDC(t)
+	box, err := secret.NewBox(bytes.Repeat([]byte{5}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := oauth.NewRegistry()
+	mgr := &idp.Manager{
+		Store: store, Box: box, StateKeyOK: true, Origin: "https://piggy.example", Registry: reg,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	mux := http.NewServeMux()
+	oauth.NewHandler(oauth.Handler{
+		Store: store, Sessions: auth.NewManager(store, clk, true), Providers: reg, Clock: clk,
+		StateKey: []byte("0123456789abcdef0123456789abcdef"), Secure: true,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}).Register(mux)
+	e := &oidcEnv{t: t, store: store, idp: srv, mux: mux}
+
+	if rec := e.do("/auth/authentik?intent=login"); rec.Code != http.StatusNotFound {
+		t.Fatalf("before: status %d", rec.Code)
+	}
+
+	enc, err := box.Seal([]byte(srv.ClientSecret), idp.SecretAAD("authentik"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CreateAuthProviderRow(context.Background(), sqlc.CreateAuthProviderRowParams{
+		Name: "authentik", Kind: sqlc.AuthProviderKindOidc, Issuer: pgtype.Text{String: srv.Issuer(), Valid: true},
+		ClientID: srv.ClientID, ClientSecretEnc: enc, Scopes: []string{"openid", "email", "profile"}, Enabled: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	u := e.invite("erin@example.com")
+	rec := e.login(map[string]any{"sub": "ak-9", "email": "erin@example.com", "email_verified": true})
+	if location(rec) != "/" || cookie(rec, auth.CookieName) == nil {
+		t.Fatalf("login failed: %d %q", rec.Code, location(rec))
+	}
+	if got := srv.RedirectURI(); got != "https://piggy.example/auth/authentik/callback" {
+		t.Fatalf("redirect_uri = %q", got)
+	}
+	if ids, err := store.ListIdentitiesByUser(context.Background(), u.ID); err != nil || len(ids) != 1 || ids[0].ProviderUserID.String != "ak-9" {
+		t.Fatalf("invite not claimed: %+v, %v", ids, err)
+	}
+
+	if _, err := store.DeleteAuthProviderRow(context.Background(), "authentik"); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if rec := e.do("/auth/authentik?intent=login"); rec.Code != http.StatusNotFound {
+		t.Fatalf("after delete: status %d", rec.Code)
 	}
 }

@@ -2,6 +2,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,6 +17,9 @@ import (
 
 // DefaultAPIPort is used when API_PORT is not set (for example in a container).
 const DefaultAPIPort = 8080
+
+// MinSecretKeyLen is the shortest decoded SECRET_KEY allowed.
+const MinSecretKeyLen = 32
 
 // MinStateSecretLen is the shortest OAUTH_STATE_SECRET allowed when COOKIE_SECURE=true.
 const MinStateSecretLen = 32
@@ -57,12 +61,19 @@ type Config struct {
 	MigrateOnStart    bool          // MIGRATE_ON_START
 	TrustProxy        bool          // TRUST_PROXY: take the client IP from the last X-Forwarded-For entry
 	OAuthStateSecret  []byte        // OAUTH_STATE_SECRET
+	SecretKey         []byte        // SECRET_KEY (standard base64, decoded). nil when not set.
 	// OAuth holds the providers with both CLIENT_ID and CLIENT_SECRET set. Key: lower-case name.
 	OAuth map[string]OAuthCredentials
 }
 
 // Origin returns the external origin (scheme://host[:port]) without a trailing slash.
-func (c Config) Origin() string { return c.PublicURL.Scheme + "://" + c.PublicURL.Host }
+// It is empty when PublicURL is not set (only in tests that build a Config by hand).
+func (c Config) Origin() string {
+	if c.PublicURL == nil {
+		return ""
+	}
+	return c.PublicURL.Scheme + "://" + c.PublicURL.Host
+}
 
 // Load reads the configuration from the process environment.
 func Load() (Config, error) { return Parse(os.Environ()) }
@@ -146,6 +157,17 @@ func Parse(environ []string) (Config, error) {
 	}
 
 	cfg.OAuthStateSecret = []byte(env["OAUTH_STATE_SECRET"])
+	if raw := get("SECRET_KEY"); raw != "" {
+		key, err := base64.StdEncoding.DecodeString(raw)
+		switch {
+		case err != nil:
+			fail("invalid SECRET_KEY: must be standard base64 (generate one with: openssl rand -base64 32)")
+		case len(key) < MinSecretKeyLen:
+			fail("invalid SECRET_KEY: must decode to at least %d bytes (generate one with: openssl rand -base64 32)", MinSecretKeyLen)
+		default:
+			cfg.SecretKey = key
+		}
+	}
 	cfg.OAuth, err = parseOAuth(env)
 	if err != nil {
 		errs = append(errs, err)
@@ -204,7 +226,7 @@ func parseOAuth(env map[string]string) (map[string]OAuthCredentials, error) {
 		}
 		c := OAuthCredentials{ClientID: id, ClientSecret: secret, DisplayName: v["DISPLAY_NAME"]}
 		if issuer != "" {
-			if err := validateIssuer(issuer); err != nil {
+			if err := ValidateIssuer(issuer); err != nil {
 				errs = append(errs, fmt.Errorf("invalid OAUTH_%s_ISSUER %q: %w", up, issuer, err))
 			}
 			c.Issuer = issuer
@@ -228,7 +250,8 @@ func parseOAuth(env map[string]string) (map[string]OAuthCredentials, error) {
 	return out, errors.Join(errs...)
 }
 
-func validateIssuer(raw string) error {
+// ValidateIssuer checks that raw is an http(s) URL that can be an OIDC issuer.
+func ValidateIssuer(raw string) error {
 	u, err := url.Parse(raw)
 	switch {
 	case err != nil:

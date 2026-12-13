@@ -96,7 +96,8 @@ func DefaultDisplayName(name string) string {
 func (o *oidcProvider) Name() string        { return o.cfg.Name }
 func (o *oidcProvider) DisplayName() string { return o.cfg.DisplayName }
 
-type discoveryDoc struct {
+// Discovery is the part of the OIDC discovery document this package uses.
+type Discovery struct {
 	Issuer        string `json:"issuer"`
 	AuthEndpoint  string `json:"authorization_endpoint"`
 	TokenEndpoint string `json:"token_endpoint"`
@@ -128,31 +129,9 @@ func (o *oidcProvider) get(ctx context.Context) (*openidConnect.Provider, error)
 }
 
 func (o *oidcProvider) discover(ctx context.Context) (*openidConnect.Provider, error) {
-	issuer := strings.TrimSuffix(o.cfg.Issuer, "/")
-	discoveryURL := issuer + "/.well-known/openid-configuration"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil) //nolint:gosec // G704: the issuer is operator configuration
+	doc, err := Discover(ctx, o.cfg.HTTPClient, o.cfg.Issuer)
 	if err != nil {
 		return nil, err
-	}
-	req.Header.Set("Accept", "application/json")
-	res, err := o.cfg.HTTPClient.Do(req) //nolint:gosec // G704: the URL is operator configuration
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("discovery: HTTP %d", res.StatusCode)
-	}
-	var doc discoveryDoc
-	if err := json.NewDecoder(io.LimitReader(res.Body, maxDiscoverySize)).Decode(&doc); err != nil {
-		return nil, fmt.Errorf("discovery: %w", err)
-	}
-	// OIDC Discovery 4.3: the issuer in the document must be the one used to fetch it.
-	if strings.TrimSuffix(doc.Issuer, "/") != issuer {
-		return nil, fmt.Errorf("discovery: issuer %q differs from the configured issuer %q", doc.Issuer, o.cfg.Issuer)
-	}
-	if doc.AuthEndpoint == "" || doc.TokenEndpoint == "" {
-		return nil, errors.New("discovery: authorization_endpoint or token_endpoint is missing")
 	}
 	// NewCustomisedURL makes no network calls. goth.New would run its own discovery.
 	p, err := openidConnect.NewCustomisedURL(o.cfg.ClientID, o.cfg.ClientSecret, o.cfg.CallbackURL,
@@ -163,6 +142,40 @@ func (o *oidcProvider) discover(ctx context.Context) (*openidConnect.Provider, e
 	p.SetName(o.cfg.Name)
 	p.HTTPClient = o.cfg.HTTPClient
 	return p, nil
+}
+
+// Discover fetches and checks the discovery document of an issuer. The issuer in the document
+// must be the issuer used to fetch it. It takes at most 10 seconds and reads at most 1 MiB.
+func Discover(ctx context.Context, client *http.Client, issuer string) (*Discovery, error) {
+	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
+	defer cancel()
+	issuer = strings.TrimSuffix(issuer, "/")
+	discoveryURL := issuer + "/.well-known/openid-configuration"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, discoveryURL, nil) //nolint:gosec // G704: the issuer is operator configuration
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	res, err := client.Do(req) //nolint:gosec // G704: the URL is operator configuration
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("discovery: HTTP %d", res.StatusCode)
+	}
+	var doc Discovery
+	if err := json.NewDecoder(io.LimitReader(res.Body, maxDiscoverySize)).Decode(&doc); err != nil {
+		return nil, fmt.Errorf("discovery: %w", err)
+	}
+	// OIDC Discovery 4.3: the issuer in the document must be the one used to fetch it.
+	if strings.TrimSuffix(doc.Issuer, "/") != issuer {
+		return nil, fmt.Errorf("discovery: issuer %q differs from the configured issuer %q", doc.Issuer, issuer)
+	}
+	if doc.AuthEndpoint == "" || doc.TokenEndpoint == "" {
+		return nil, errors.New("discovery: authorization_endpoint or token_endpoint is missing")
+	}
+	return &doc, nil
 }
 
 // oidcSession is the opaque session between Begin and Complete. It is sealed in the state cookie.
