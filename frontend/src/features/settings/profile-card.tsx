@@ -21,7 +21,7 @@ const schema = z.object({
 	weekStart: z.enum(["0", "1"]),
 });
 
-function timeZones(current: string): string[] {
+export function timeZones(current: string): string[] {
 	const list = Intl.supportedValuesOf("timeZone");
 	return list.includes(current) ? list : [current, ...list];
 }
