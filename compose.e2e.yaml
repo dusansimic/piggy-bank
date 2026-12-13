@@ -19,6 +19,7 @@ services:
       LOG_FORMAT: text
       TRUST_PROXY: "true" # tests send their own X-Forwarded-For to avoid the login rate limit
       OAUTH_STATE_SECRET: e2e-only-state-secret-not-for-production
+      SECRET_KEY: cGlnZ3ktYmFuayBlMmUga2V5IDMyIGJ5dGVzISEhISE= # test-only key (32 bytes, base64)
       OAUTH_GOOGLE_CLIENT_ID: ""
       OAUTH_GOOGLE_CLIENT_SECRET: ""
       # Generic OIDC login against the mock identity provider below. The issuer host and port

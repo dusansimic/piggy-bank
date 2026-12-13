@@ -47,6 +47,7 @@ COOKIE_SECURE = "false"
 LOG_LEVEL = "debug"
 PUBLIC_URL = "http://localhost:{{ env.WEB_PORT }}"   # OAuth callback base (Vite origin in dev)
 OAUTH_STATE_SECRET = "dev-only-not-secret"
+SECRET_KEY = "cGlnZ3ktYmFuayBkZXYga2V5IDMyIGJ5dGVzISEhISE="   # dev-only, not secret: base64 of 32 bytes
 _.file = { path = ".env.local", redact = true }      # gitignored: OAUTH_GOOGLE_CLIENT_ID / _SECRET
 # CI sets TEST_DATABASE_URL to its service container; mise [env] would override it, so read it first:
 TEST_DATABASE_URL = "{{ get_env(name='TEST_DATABASE_URL', default='postgres://piggy:piggy@127.0.0.1:' ~ env.DB_PORT ~ '/piggy?sslmode=disable') }}"
