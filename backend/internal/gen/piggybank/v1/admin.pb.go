@@ -9,6 +9,7 @@ package piggybankv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -20,6 +21,104 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+type IdentityProviderKind int32
+
+const (
+	IdentityProviderKind_IDENTITY_PROVIDER_KIND_UNSPECIFIED IdentityProviderKind = 0
+	IdentityProviderKind_IDENTITY_PROVIDER_KIND_OIDC        IdentityProviderKind = 1
+	IdentityProviderKind_IDENTITY_PROVIDER_KIND_GOOGLE      IdentityProviderKind = 2
+)
+
+// Enum value maps for IdentityProviderKind.
+var (
+	IdentityProviderKind_name = map[int32]string{
+		0: "IDENTITY_PROVIDER_KIND_UNSPECIFIED",
+		1: "IDENTITY_PROVIDER_KIND_OIDC",
+		2: "IDENTITY_PROVIDER_KIND_GOOGLE",
+	}
+	IdentityProviderKind_value = map[string]int32{
+		"IDENTITY_PROVIDER_KIND_UNSPECIFIED": 0,
+		"IDENTITY_PROVIDER_KIND_OIDC":        1,
+		"IDENTITY_PROVIDER_KIND_GOOGLE":      2,
+	}
+)
+
+func (x IdentityProviderKind) Enum() *IdentityProviderKind {
+	p := new(IdentityProviderKind)
+	*p = x
+	return p
+}
+
+func (x IdentityProviderKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IdentityProviderKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_piggybank_v1_admin_proto_enumTypes[0].Descriptor()
+}
+
+func (IdentityProviderKind) Type() protoreflect.EnumType {
+	return &file_piggybank_v1_admin_proto_enumTypes[0]
+}
+
+func (x IdentityProviderKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use IdentityProviderKind.Descriptor instead.
+func (IdentityProviderKind) EnumDescriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{0}
+}
+
+type IdentityProviderSource int32
+
+const (
+	IdentityProviderSource_IDENTITY_PROVIDER_SOURCE_UNSPECIFIED IdentityProviderSource = 0
+	IdentityProviderSource_IDENTITY_PROVIDER_SOURCE_ENV         IdentityProviderSource = 1
+	IdentityProviderSource_IDENTITY_PROVIDER_SOURCE_DATABASE    IdentityProviderSource = 2
+)
+
+// Enum value maps for IdentityProviderSource.
+var (
+	IdentityProviderSource_name = map[int32]string{
+		0: "IDENTITY_PROVIDER_SOURCE_UNSPECIFIED",
+		1: "IDENTITY_PROVIDER_SOURCE_ENV",
+		2: "IDENTITY_PROVIDER_SOURCE_DATABASE",
+	}
+	IdentityProviderSource_value = map[string]int32{
+		"IDENTITY_PROVIDER_SOURCE_UNSPECIFIED": 0,
+		"IDENTITY_PROVIDER_SOURCE_ENV":         1,
+		"IDENTITY_PROVIDER_SOURCE_DATABASE":    2,
+	}
+)
+
+func (x IdentityProviderSource) Enum() *IdentityProviderSource {
+	p := new(IdentityProviderSource)
+	*p = x
+	return p
+}
+
+func (x IdentityProviderSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IdentityProviderSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_piggybank_v1_admin_proto_enumTypes[1].Descriptor()
+}
+
+func (IdentityProviderSource) Type() protoreflect.EnumType {
+	return &file_piggybank_v1_admin_proto_enumTypes[1]
+}
+
+func (x IdentityProviderSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use IdentityProviderSource.Descriptor instead.
+func (IdentityProviderSource) EnumDescriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{1}
+}
 
 type ListUsersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -270,11 +369,1001 @@ func (*RevokeSessionResponse) Descriptor() ([]byte, []int) {
 	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{5}
 }
 
+// IdentityInvite allows one OAuth email to log in as a user.
+type IdentityInvite struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IdentityInvite) Reset() {
+	*x = IdentityInvite{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IdentityInvite) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IdentityInvite) ProtoMessage() {}
+
+func (x *IdentityInvite) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IdentityInvite.ProtoReflect.Descriptor instead.
+func (*IdentityInvite) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *IdentityInvite) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *IdentityInvite) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type CreateUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 2-64 characters of A-Z a-z 0-9 . _ -
+	Username string `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	// Empty means no password. Then an invite is required.
+	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	// IANA time zone. Required.
+	Timezone string `protobuf:"bytes,3,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	// 0..6. Unset means 1 (Monday).
+	WeekStart *int32 `protobuf:"varint,4,opt,name=week_start,json=weekStart,proto3,oneof" json:"week_start,omitempty"`
+	// Optional.
+	Invite        *IdentityInvite `protobuf:"bytes,5,opt,name=invite,proto3" json:"invite,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserRequest) Reset() {
+	*x = CreateUserRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserRequest) ProtoMessage() {}
+
+func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
+func (*CreateUserRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateUserRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
+func (x *CreateUserRequest) GetWeekStart() int32 {
+	if x != nil && x.WeekStart != nil {
+		return *x.WeekStart
+	}
+	return 0
+}
+
+func (x *CreateUserRequest) GetInvite() *IdentityInvite {
+	if x != nil {
+		return x.Invite
+	}
+	return nil
+}
+
+type CreateUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserResponse) Reset() {
+	*x = CreateUserResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserResponse) ProtoMessage() {}
+
+func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
+func (*CreateUserResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CreateUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+type InviteIdentityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Invite        *IdentityInvite        `protobuf:"bytes,2,opt,name=invite,proto3" json:"invite,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InviteIdentityRequest) Reset() {
+	*x = InviteIdentityRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InviteIdentityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InviteIdentityRequest) ProtoMessage() {}
+
+func (x *InviteIdentityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InviteIdentityRequest.ProtoReflect.Descriptor instead.
+func (*InviteIdentityRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *InviteIdentityRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *InviteIdentityRequest) GetInvite() *IdentityInvite {
+	if x != nil {
+		return x.Invite
+	}
+	return nil
+}
+
+type InviteIdentityResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InviteIdentityResponse) Reset() {
+	*x = InviteIdentityResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InviteIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InviteIdentityResponse) ProtoMessage() {}
+
+func (x *InviteIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InviteIdentityResponse.ProtoReflect.Descriptor instead.
+func (*InviteIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{10}
+}
+
+// IdentityProvider never has the client secret.
+type IdentityProvider struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Name   string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind   IdentityProviderKind   `protobuf:"varint,2,opt,name=kind,proto3,enum=piggybank.v1.IdentityProviderKind" json:"kind,omitempty"`
+	Source IdentityProviderSource `protobuf:"varint,3,opt,name=source,proto3,enum=piggybank.v1.IdentityProviderSource" json:"source,omitempty"`
+	// Effective name, with the default filled in.
+	DisplayName string   `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Issuer      string   `protobuf:"bytes,5,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	ClientId    string   `protobuf:"bytes,6,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	Scopes      []string `protobuf:"bytes,7,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	TrustEmail  bool     `protobuf:"varint,8,opt,name=trust_email,json=trustEmail,proto3" json:"trust_email,omitempty"`
+	// Env providers are always enabled.
+	Enabled bool `protobuf:"varint,9,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// PUBLIC_URL + /auth/<name>/callback
+	CallbackUrl    string `protobuf:"bytes,10,opt,name=callback_url,json=callbackUrl,proto3" json:"callback_url,omitempty"`
+	LinkedUsers    int32  `protobuf:"varint,11,opt,name=linked_users,json=linkedUsers,proto3" json:"linked_users,omitempty"`
+	PendingInvites int32  `protobuf:"varint,12,opt,name=pending_invites,json=pendingInvites,proto3" json:"pending_invites,omitempty"`
+	// Empty means loaded OK (or disabled).
+	LoadError     string                 `protobuf:"bytes,13,opt,name=load_error,json=loadError,proto3" json:"load_error,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IdentityProvider) Reset() {
+	*x = IdentityProvider{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IdentityProvider) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IdentityProvider) ProtoMessage() {}
+
+func (x *IdentityProvider) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IdentityProvider.ProtoReflect.Descriptor instead.
+func (*IdentityProvider) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *IdentityProvider) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetKind() IdentityProviderKind {
+	if x != nil {
+		return x.Kind
+	}
+	return IdentityProviderKind_IDENTITY_PROVIDER_KIND_UNSPECIFIED
+}
+
+func (x *IdentityProvider) GetSource() IdentityProviderSource {
+	if x != nil {
+		return x.Source
+	}
+	return IdentityProviderSource_IDENTITY_PROVIDER_SOURCE_UNSPECIFIED
+}
+
+func (x *IdentityProvider) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+func (x *IdentityProvider) GetTrustEmail() bool {
+	if x != nil {
+		return x.TrustEmail
+	}
+	return false
+}
+
+func (x *IdentityProvider) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *IdentityProvider) GetCallbackUrl() string {
+	if x != nil {
+		return x.CallbackUrl
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetLinkedUsers() int32 {
+	if x != nil {
+		return x.LinkedUsers
+	}
+	return 0
+}
+
+func (x *IdentityProvider) GetPendingInvites() int32 {
+	if x != nil {
+		return x.PendingInvites
+	}
+	return 0
+}
+
+func (x *IdentityProvider) GetLoadError() string {
+	if x != nil {
+		return x.LoadError
+	}
+	return ""
+}
+
+func (x *IdentityProvider) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type ListIdentityProvidersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListIdentityProvidersRequest) Reset() {
+	*x = ListIdentityProvidersRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListIdentityProvidersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListIdentityProvidersRequest) ProtoMessage() {}
+
+func (x *ListIdentityProvidersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListIdentityProvidersRequest.ProtoReflect.Descriptor instead.
+func (*ListIdentityProvidersRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{12}
+}
+
+type ListIdentityProvidersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Env and database providers, sorted by name.
+	Providers []*IdentityProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	// For the callback URL preview in the form.
+	PublicUrl string `protobuf:"bytes,2,opt,name=public_url,json=publicUrl,proto3" json:"public_url,omitempty"`
+	// Empty means create and update are allowed.
+	ManagementDisabledReason string `protobuf:"bytes,3,opt,name=management_disabled_reason,json=managementDisabledReason,proto3" json:"management_disabled_reason,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *ListIdentityProvidersResponse) Reset() {
+	*x = ListIdentityProvidersResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListIdentityProvidersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListIdentityProvidersResponse) ProtoMessage() {}
+
+func (x *ListIdentityProvidersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListIdentityProvidersResponse.ProtoReflect.Descriptor instead.
+func (*ListIdentityProvidersResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListIdentityProvidersResponse) GetProviders() []*IdentityProvider {
+	if x != nil {
+		return x.Providers
+	}
+	return nil
+}
+
+func (x *ListIdentityProvidersResponse) GetPublicUrl() string {
+	if x != nil {
+		return x.PublicUrl
+	}
+	return ""
+}
+
+func (x *ListIdentityProvidersResponse) GetManagementDisabledReason() string {
+	if x != nil {
+		return x.ManagementDisabledReason
+	}
+	return ""
+}
+
+type IdentityProviderInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Create: the new key. Update: selects the row. Cannot change.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Create only. Update must send the same value.
+	Kind        IdentityProviderKind `protobuf:"varint,2,opt,name=kind,proto3,enum=piggybank.v1.IdentityProviderKind" json:"kind,omitempty"`
+	DisplayName string               `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Issuer      string               `protobuf:"bytes,4,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	ClientId    string               `protobuf:"bytes,5,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	// Create: required. Update: empty keeps the stored secret.
+	ClientSecret string `protobuf:"bytes,6,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
+	// OIDC only. Empty means openid email profile.
+	Scopes        []string `protobuf:"bytes,7,rep,name=scopes,proto3" json:"scopes,omitempty"`
+	TrustEmail    bool     `protobuf:"varint,8,opt,name=trust_email,json=trustEmail,proto3" json:"trust_email,omitempty"`
+	Enabled       bool     `protobuf:"varint,9,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IdentityProviderInput) Reset() {
+	*x = IdentityProviderInput{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IdentityProviderInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IdentityProviderInput) ProtoMessage() {}
+
+func (x *IdentityProviderInput) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IdentityProviderInput.ProtoReflect.Descriptor instead.
+func (*IdentityProviderInput) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *IdentityProviderInput) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *IdentityProviderInput) GetKind() IdentityProviderKind {
+	if x != nil {
+		return x.Kind
+	}
+	return IdentityProviderKind_IDENTITY_PROVIDER_KIND_UNSPECIFIED
+}
+
+func (x *IdentityProviderInput) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *IdentityProviderInput) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+func (x *IdentityProviderInput) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *IdentityProviderInput) GetClientSecret() string {
+	if x != nil {
+		return x.ClientSecret
+	}
+	return ""
+}
+
+func (x *IdentityProviderInput) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
+func (x *IdentityProviderInput) GetTrustEmail() bool {
+	if x != nil {
+		return x.TrustEmail
+	}
+	return false
+}
+
+func (x *IdentityProviderInput) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+type CreateIdentityProviderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      *IdentityProviderInput `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateIdentityProviderRequest) Reset() {
+	*x = CreateIdentityProviderRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateIdentityProviderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateIdentityProviderRequest) ProtoMessage() {}
+
+func (x *CreateIdentityProviderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateIdentityProviderRequest.ProtoReflect.Descriptor instead.
+func (*CreateIdentityProviderRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreateIdentityProviderRequest) GetProvider() *IdentityProviderInput {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+type CreateIdentityProviderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      *IdentityProvider      `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateIdentityProviderResponse) Reset() {
+	*x = CreateIdentityProviderResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateIdentityProviderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateIdentityProviderResponse) ProtoMessage() {}
+
+func (x *CreateIdentityProviderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateIdentityProviderResponse.ProtoReflect.Descriptor instead.
+func (*CreateIdentityProviderResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CreateIdentityProviderResponse) GetProvider() *IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+type UpdateIdentityProviderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      *IdentityProviderInput `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateIdentityProviderRequest) Reset() {
+	*x = UpdateIdentityProviderRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateIdentityProviderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateIdentityProviderRequest) ProtoMessage() {}
+
+func (x *UpdateIdentityProviderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateIdentityProviderRequest.ProtoReflect.Descriptor instead.
+func (*UpdateIdentityProviderRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *UpdateIdentityProviderRequest) GetProvider() *IdentityProviderInput {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+type UpdateIdentityProviderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Provider      *IdentityProvider      `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateIdentityProviderResponse) Reset() {
+	*x = UpdateIdentityProviderResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateIdentityProviderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateIdentityProviderResponse) ProtoMessage() {}
+
+func (x *UpdateIdentityProviderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateIdentityProviderResponse.ProtoReflect.Descriptor instead.
+func (*UpdateIdentityProviderResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *UpdateIdentityProviderResponse) GetProvider() *IdentityProvider {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+type DeleteIdentityProviderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteIdentityProviderRequest) Reset() {
+	*x = DeleteIdentityProviderRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteIdentityProviderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteIdentityProviderRequest) ProtoMessage() {}
+
+func (x *DeleteIdentityProviderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteIdentityProviderRequest.ProtoReflect.Descriptor instead.
+func (*DeleteIdentityProviderRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *DeleteIdentityProviderRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type DeleteIdentityProviderResponse struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	RemovedIdentities int32                  `protobuf:"varint,1,opt,name=removed_identities,json=removedIdentities,proto3" json:"removed_identities,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *DeleteIdentityProviderResponse) Reset() {
+	*x = DeleteIdentityProviderResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteIdentityProviderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteIdentityProviderResponse) ProtoMessage() {}
+
+func (x *DeleteIdentityProviderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteIdentityProviderResponse.ProtoReflect.Descriptor instead.
+func (*DeleteIdentityProviderResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *DeleteIdentityProviderResponse) GetRemovedIdentities() int32 {
+	if x != nil {
+		return x.RemovedIdentities
+	}
+	return 0
+}
+
+type TestIdentityProviderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Issuer        string                 `protobuf:"bytes,1,opt,name=issuer,proto3" json:"issuer,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestIdentityProviderRequest) Reset() {
+	*x = TestIdentityProviderRequest{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestIdentityProviderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestIdentityProviderRequest) ProtoMessage() {}
+
+func (x *TestIdentityProviderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestIdentityProviderRequest.ProtoReflect.Descriptor instead.
+func (*TestIdentityProviderRequest) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *TestIdentityProviderRequest) GetIssuer() string {
+	if x != nil {
+		return x.Issuer
+	}
+	return ""
+}
+
+type TestIdentityProviderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestIdentityProviderResponse) Reset() {
+	*x = TestIdentityProviderResponse{}
+	mi := &file_piggybank_v1_admin_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestIdentityProviderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestIdentityProviderResponse) ProtoMessage() {}
+
+func (x *TestIdentityProviderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_piggybank_v1_admin_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestIdentityProviderResponse.ProtoReflect.Descriptor instead.
+func (*TestIdentityProviderResponse) Descriptor() ([]byte, []int) {
+	return file_piggybank_v1_admin_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *TestIdentityProviderResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
+func (x *TestIdentityProviderResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 var File_piggybank_v1_admin_proto protoreflect.FileDescriptor
 
 const file_piggybank_v1_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x18piggybank/v1/admin.proto\x12\fpiggybank.v1\x1a\x17piggybank/v1/auth.proto\"\x12\n" +
+	"\x18piggybank/v1/admin.proto\x12\fpiggybank.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17piggybank/v1/auth.proto\"\x12\n" +
 	"\x10ListUsersRequest\"=\n" +
 	"\x11ListUsersResponse\x12(\n" +
 	"\x05users\x18\x01 \x03(\v2\x12.piggybank.v1.UserR\x05users\".\n" +
@@ -285,11 +1374,97 @@ const file_piggybank_v1_admin_proto_rawDesc = "" +
 	"\x14RevokeSessionRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\x17\n" +
-	"\x15RevokeSessionResponse2\x8d\x02\n" +
+	"\x15RevokeSessionResponse\"B\n" +
+	"\x0eIdentityInvite\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x14\n" +
+	"\x05email\x18\x02 \x01(\tR\x05email\"\xd0\x01\n" +
+	"\x11CreateUserRequest\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1a\n" +
+	"\btimezone\x18\x03 \x01(\tR\btimezone\x12\"\n" +
+	"\n" +
+	"week_start\x18\x04 \x01(\x05H\x00R\tweekStart\x88\x01\x01\x124\n" +
+	"\x06invite\x18\x05 \x01(\v2\x1c.piggybank.v1.IdentityInviteR\x06inviteB\r\n" +
+	"\v_week_start\"<\n" +
+	"\x12CreateUserResponse\x12&\n" +
+	"\x04user\x18\x01 \x01(\v2\x12.piggybank.v1.UserR\x04user\"f\n" +
+	"\x15InviteIdentityRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x124\n" +
+	"\x06invite\x18\x02 \x01(\v2\x1c.piggybank.v1.IdentityInviteR\x06invite\"\x18\n" +
+	"\x16InviteIdentityResponse\"\x90\x04\n" +
+	"\x10IdentityProvider\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\".piggybank.v1.IdentityProviderKindR\x04kind\x12<\n" +
+	"\x06source\x18\x03 \x01(\x0e2$.piggybank.v1.IdentityProviderSourceR\x06source\x12!\n" +
+	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x12\x16\n" +
+	"\x06issuer\x18\x05 \x01(\tR\x06issuer\x12\x1b\n" +
+	"\tclient_id\x18\x06 \x01(\tR\bclientId\x12\x16\n" +
+	"\x06scopes\x18\a \x03(\tR\x06scopes\x12\x1f\n" +
+	"\vtrust_email\x18\b \x01(\bR\n" +
+	"trustEmail\x12\x18\n" +
+	"\aenabled\x18\t \x01(\bR\aenabled\x12!\n" +
+	"\fcallback_url\x18\n" +
+	" \x01(\tR\vcallbackUrl\x12!\n" +
+	"\flinked_users\x18\v \x01(\x05R\vlinkedUsers\x12'\n" +
+	"\x0fpending_invites\x18\f \x01(\x05R\x0ependingInvites\x12\x1d\n" +
+	"\n" +
+	"load_error\x18\r \x01(\tR\tloadError\x129\n" +
+	"\n" +
+	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x1e\n" +
+	"\x1cListIdentityProvidersRequest\"\xba\x01\n" +
+	"\x1dListIdentityProvidersResponse\x12<\n" +
+	"\tproviders\x18\x01 \x03(\v2\x1e.piggybank.v1.IdentityProviderR\tproviders\x12\x1d\n" +
+	"\n" +
+	"public_url\x18\x02 \x01(\tR\tpublicUrl\x12<\n" +
+	"\x1amanagement_disabled_reason\x18\x03 \x01(\tR\x18managementDisabledReason\"\xb3\x02\n" +
+	"\x15IdentityProviderInput\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x126\n" +
+	"\x04kind\x18\x02 \x01(\x0e2\".piggybank.v1.IdentityProviderKindR\x04kind\x12!\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x16\n" +
+	"\x06issuer\x18\x04 \x01(\tR\x06issuer\x12\x1b\n" +
+	"\tclient_id\x18\x05 \x01(\tR\bclientId\x12#\n" +
+	"\rclient_secret\x18\x06 \x01(\tR\fclientSecret\x12\x16\n" +
+	"\x06scopes\x18\a \x03(\tR\x06scopes\x12\x1f\n" +
+	"\vtrust_email\x18\b \x01(\bR\n" +
+	"trustEmail\x12\x18\n" +
+	"\aenabled\x18\t \x01(\bR\aenabled\"`\n" +
+	"\x1dCreateIdentityProviderRequest\x12?\n" +
+	"\bprovider\x18\x01 \x01(\v2#.piggybank.v1.IdentityProviderInputR\bprovider\"\\\n" +
+	"\x1eCreateIdentityProviderResponse\x12:\n" +
+	"\bprovider\x18\x01 \x01(\v2\x1e.piggybank.v1.IdentityProviderR\bprovider\"`\n" +
+	"\x1dUpdateIdentityProviderRequest\x12?\n" +
+	"\bprovider\x18\x01 \x01(\v2#.piggybank.v1.IdentityProviderInputR\bprovider\"\\\n" +
+	"\x1eUpdateIdentityProviderResponse\x12:\n" +
+	"\bprovider\x18\x01 \x01(\v2\x1e.piggybank.v1.IdentityProviderR\bprovider\"3\n" +
+	"\x1dDeleteIdentityProviderRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"O\n" +
+	"\x1eDeleteIdentityProviderResponse\x12-\n" +
+	"\x12removed_identities\x18\x01 \x01(\x05R\x11removedIdentities\"5\n" +
+	"\x1bTestIdentityProviderRequest\x12\x16\n" +
+	"\x06issuer\x18\x01 \x01(\tR\x06issuer\"H\n" +
+	"\x1cTestIdentityProviderResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage*\x82\x01\n" +
+	"\x14IdentityProviderKind\x12&\n" +
+	"\"IDENTITY_PROVIDER_KIND_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bIDENTITY_PROVIDER_KIND_OIDC\x10\x01\x12!\n" +
+	"\x1dIDENTITY_PROVIDER_KIND_GOOGLE\x10\x02*\x8b\x01\n" +
+	"\x16IdentityProviderSource\x12(\n" +
+	"$IDENTITY_PROVIDER_SOURCE_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cIDENTITY_PROVIDER_SOURCE_ENV\x10\x01\x12%\n" +
+	"!IDENTITY_PROVIDER_SOURCE_DATABASE\x10\x022\xfb\a\n" +
 	"\fAdminService\x12L\n" +
 	"\tListUsers\x12\x1e.piggybank.v1.ListUsersRequest\x1a\x1f.piggybank.v1.ListUsersResponse\x12U\n" +
 	"\fListSessions\x12!.piggybank.v1.ListSessionsRequest\x1a\".piggybank.v1.ListSessionsResponse\x12X\n" +
-	"\rRevokeSession\x12\".piggybank.v1.RevokeSessionRequest\x1a#.piggybank.v1.RevokeSessionResponseBPZNgithub.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1b\x06proto3"
+	"\rRevokeSession\x12\".piggybank.v1.RevokeSessionRequest\x1a#.piggybank.v1.RevokeSessionResponse\x12O\n" +
+	"\n" +
+	"CreateUser\x12\x1f.piggybank.v1.CreateUserRequest\x1a .piggybank.v1.CreateUserResponse\x12[\n" +
+	"\x0eInviteIdentity\x12#.piggybank.v1.InviteIdentityRequest\x1a$.piggybank.v1.InviteIdentityResponse\x12p\n" +
+	"\x15ListIdentityProviders\x12*.piggybank.v1.ListIdentityProvidersRequest\x1a+.piggybank.v1.ListIdentityProvidersResponse\x12s\n" +
+	"\x16CreateIdentityProvider\x12+.piggybank.v1.CreateIdentityProviderRequest\x1a,.piggybank.v1.CreateIdentityProviderResponse\x12s\n" +
+	"\x16UpdateIdentityProvider\x12+.piggybank.v1.UpdateIdentityProviderRequest\x1a,.piggybank.v1.UpdateIdentityProviderResponse\x12s\n" +
+	"\x16DeleteIdentityProvider\x12+.piggybank.v1.DeleteIdentityProviderRequest\x1a,.piggybank.v1.DeleteIdentityProviderResponse\x12m\n" +
+	"\x14TestIdentityProvider\x12).piggybank.v1.TestIdentityProviderRequest\x1a*.piggybank.v1.TestIdentityProviderResponseBPZNgithub.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1b\x06proto3"
 
 var (
 	file_piggybank_v1_admin_proto_rawDescOnce sync.Once
@@ -303,31 +1478,78 @@ func file_piggybank_v1_admin_proto_rawDescGZIP() []byte {
 	return file_piggybank_v1_admin_proto_rawDescData
 }
 
-var file_piggybank_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_piggybank_v1_admin_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_piggybank_v1_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_piggybank_v1_admin_proto_goTypes = []any{
-	(*ListUsersRequest)(nil),      // 0: piggybank.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),     // 1: piggybank.v1.ListUsersResponse
-	(*ListSessionsRequest)(nil),   // 2: piggybank.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),  // 3: piggybank.v1.ListSessionsResponse
-	(*RevokeSessionRequest)(nil),  // 4: piggybank.v1.RevokeSessionRequest
-	(*RevokeSessionResponse)(nil), // 5: piggybank.v1.RevokeSessionResponse
-	(*User)(nil),                  // 6: piggybank.v1.User
-	(*Session)(nil),               // 7: piggybank.v1.Session
+	(IdentityProviderKind)(0),              // 0: piggybank.v1.IdentityProviderKind
+	(IdentityProviderSource)(0),            // 1: piggybank.v1.IdentityProviderSource
+	(*ListUsersRequest)(nil),               // 2: piggybank.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),              // 3: piggybank.v1.ListUsersResponse
+	(*ListSessionsRequest)(nil),            // 4: piggybank.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),           // 5: piggybank.v1.ListSessionsResponse
+	(*RevokeSessionRequest)(nil),           // 6: piggybank.v1.RevokeSessionRequest
+	(*RevokeSessionResponse)(nil),          // 7: piggybank.v1.RevokeSessionResponse
+	(*IdentityInvite)(nil),                 // 8: piggybank.v1.IdentityInvite
+	(*CreateUserRequest)(nil),              // 9: piggybank.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),             // 10: piggybank.v1.CreateUserResponse
+	(*InviteIdentityRequest)(nil),          // 11: piggybank.v1.InviteIdentityRequest
+	(*InviteIdentityResponse)(nil),         // 12: piggybank.v1.InviteIdentityResponse
+	(*IdentityProvider)(nil),               // 13: piggybank.v1.IdentityProvider
+	(*ListIdentityProvidersRequest)(nil),   // 14: piggybank.v1.ListIdentityProvidersRequest
+	(*ListIdentityProvidersResponse)(nil),  // 15: piggybank.v1.ListIdentityProvidersResponse
+	(*IdentityProviderInput)(nil),          // 16: piggybank.v1.IdentityProviderInput
+	(*CreateIdentityProviderRequest)(nil),  // 17: piggybank.v1.CreateIdentityProviderRequest
+	(*CreateIdentityProviderResponse)(nil), // 18: piggybank.v1.CreateIdentityProviderResponse
+	(*UpdateIdentityProviderRequest)(nil),  // 19: piggybank.v1.UpdateIdentityProviderRequest
+	(*UpdateIdentityProviderResponse)(nil), // 20: piggybank.v1.UpdateIdentityProviderResponse
+	(*DeleteIdentityProviderRequest)(nil),  // 21: piggybank.v1.DeleteIdentityProviderRequest
+	(*DeleteIdentityProviderResponse)(nil), // 22: piggybank.v1.DeleteIdentityProviderResponse
+	(*TestIdentityProviderRequest)(nil),    // 23: piggybank.v1.TestIdentityProviderRequest
+	(*TestIdentityProviderResponse)(nil),   // 24: piggybank.v1.TestIdentityProviderResponse
+	(*User)(nil),                           // 25: piggybank.v1.User
+	(*Session)(nil),                        // 26: piggybank.v1.Session
+	(*timestamppb.Timestamp)(nil),          // 27: google.protobuf.Timestamp
 }
 var file_piggybank_v1_admin_proto_depIdxs = []int32{
-	6, // 0: piggybank.v1.ListUsersResponse.users:type_name -> piggybank.v1.User
-	7, // 1: piggybank.v1.ListSessionsResponse.sessions:type_name -> piggybank.v1.Session
-	0, // 2: piggybank.v1.AdminService.ListUsers:input_type -> piggybank.v1.ListUsersRequest
-	2, // 3: piggybank.v1.AdminService.ListSessions:input_type -> piggybank.v1.ListSessionsRequest
-	4, // 4: piggybank.v1.AdminService.RevokeSession:input_type -> piggybank.v1.RevokeSessionRequest
-	1, // 5: piggybank.v1.AdminService.ListUsers:output_type -> piggybank.v1.ListUsersResponse
-	3, // 6: piggybank.v1.AdminService.ListSessions:output_type -> piggybank.v1.ListSessionsResponse
-	5, // 7: piggybank.v1.AdminService.RevokeSession:output_type -> piggybank.v1.RevokeSessionResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	25, // 0: piggybank.v1.ListUsersResponse.users:type_name -> piggybank.v1.User
+	26, // 1: piggybank.v1.ListSessionsResponse.sessions:type_name -> piggybank.v1.Session
+	8,  // 2: piggybank.v1.CreateUserRequest.invite:type_name -> piggybank.v1.IdentityInvite
+	25, // 3: piggybank.v1.CreateUserResponse.user:type_name -> piggybank.v1.User
+	8,  // 4: piggybank.v1.InviteIdentityRequest.invite:type_name -> piggybank.v1.IdentityInvite
+	0,  // 5: piggybank.v1.IdentityProvider.kind:type_name -> piggybank.v1.IdentityProviderKind
+	1,  // 6: piggybank.v1.IdentityProvider.source:type_name -> piggybank.v1.IdentityProviderSource
+	27, // 7: piggybank.v1.IdentityProvider.updated_at:type_name -> google.protobuf.Timestamp
+	13, // 8: piggybank.v1.ListIdentityProvidersResponse.providers:type_name -> piggybank.v1.IdentityProvider
+	0,  // 9: piggybank.v1.IdentityProviderInput.kind:type_name -> piggybank.v1.IdentityProviderKind
+	16, // 10: piggybank.v1.CreateIdentityProviderRequest.provider:type_name -> piggybank.v1.IdentityProviderInput
+	13, // 11: piggybank.v1.CreateIdentityProviderResponse.provider:type_name -> piggybank.v1.IdentityProvider
+	16, // 12: piggybank.v1.UpdateIdentityProviderRequest.provider:type_name -> piggybank.v1.IdentityProviderInput
+	13, // 13: piggybank.v1.UpdateIdentityProviderResponse.provider:type_name -> piggybank.v1.IdentityProvider
+	2,  // 14: piggybank.v1.AdminService.ListUsers:input_type -> piggybank.v1.ListUsersRequest
+	4,  // 15: piggybank.v1.AdminService.ListSessions:input_type -> piggybank.v1.ListSessionsRequest
+	6,  // 16: piggybank.v1.AdminService.RevokeSession:input_type -> piggybank.v1.RevokeSessionRequest
+	9,  // 17: piggybank.v1.AdminService.CreateUser:input_type -> piggybank.v1.CreateUserRequest
+	11, // 18: piggybank.v1.AdminService.InviteIdentity:input_type -> piggybank.v1.InviteIdentityRequest
+	14, // 19: piggybank.v1.AdminService.ListIdentityProviders:input_type -> piggybank.v1.ListIdentityProvidersRequest
+	17, // 20: piggybank.v1.AdminService.CreateIdentityProvider:input_type -> piggybank.v1.CreateIdentityProviderRequest
+	19, // 21: piggybank.v1.AdminService.UpdateIdentityProvider:input_type -> piggybank.v1.UpdateIdentityProviderRequest
+	21, // 22: piggybank.v1.AdminService.DeleteIdentityProvider:input_type -> piggybank.v1.DeleteIdentityProviderRequest
+	23, // 23: piggybank.v1.AdminService.TestIdentityProvider:input_type -> piggybank.v1.TestIdentityProviderRequest
+	3,  // 24: piggybank.v1.AdminService.ListUsers:output_type -> piggybank.v1.ListUsersResponse
+	5,  // 25: piggybank.v1.AdminService.ListSessions:output_type -> piggybank.v1.ListSessionsResponse
+	7,  // 26: piggybank.v1.AdminService.RevokeSession:output_type -> piggybank.v1.RevokeSessionResponse
+	10, // 27: piggybank.v1.AdminService.CreateUser:output_type -> piggybank.v1.CreateUserResponse
+	12, // 28: piggybank.v1.AdminService.InviteIdentity:output_type -> piggybank.v1.InviteIdentityResponse
+	15, // 29: piggybank.v1.AdminService.ListIdentityProviders:output_type -> piggybank.v1.ListIdentityProvidersResponse
+	18, // 30: piggybank.v1.AdminService.CreateIdentityProvider:output_type -> piggybank.v1.CreateIdentityProviderResponse
+	20, // 31: piggybank.v1.AdminService.UpdateIdentityProvider:output_type -> piggybank.v1.UpdateIdentityProviderResponse
+	22, // 32: piggybank.v1.AdminService.DeleteIdentityProvider:output_type -> piggybank.v1.DeleteIdentityProviderResponse
+	24, // 33: piggybank.v1.AdminService.TestIdentityProvider:output_type -> piggybank.v1.TestIdentityProviderResponse
+	24, // [24:34] is the sub-list for method output_type
+	14, // [14:24] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_piggybank_v1_admin_proto_init() }
@@ -336,18 +1558,20 @@ func file_piggybank_v1_admin_proto_init() {
 		return
 	}
 	file_piggybank_v1_auth_proto_init()
+	file_piggybank_v1_admin_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_piggybank_v1_admin_proto_rawDesc), len(file_piggybank_v1_admin_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   6,
+			NumEnums:      2,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_piggybank_v1_admin_proto_goTypes,
 		DependencyIndexes: file_piggybank_v1_admin_proto_depIdxs,
+		EnumInfos:         file_piggybank_v1_admin_proto_enumTypes,
 		MessageInfos:      file_piggybank_v1_admin_proto_msgTypes,
 	}.Build()
 	File_piggybank_v1_admin_proto = out.File

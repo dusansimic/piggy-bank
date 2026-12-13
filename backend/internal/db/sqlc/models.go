@@ -58,6 +58,48 @@ func (ns NullAccountKind) Value() (driver.Value, error) {
 	return string(ns.AccountKind), nil
 }
 
+type AuthProviderKind string
+
+const (
+	AuthProviderKindOidc   AuthProviderKind = "oidc"
+	AuthProviderKindGoogle AuthProviderKind = "google"
+)
+
+func (e *AuthProviderKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AuthProviderKind(s)
+	case string:
+		*e = AuthProviderKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AuthProviderKind: %T", src)
+	}
+	return nil
+}
+
+type NullAuthProviderKind struct {
+	AuthProviderKind AuthProviderKind `json:"auth_provider_kind"`
+	Valid            bool             `json:"valid"` // Valid is true if AuthProviderKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAuthProviderKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.AuthProviderKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AuthProviderKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAuthProviderKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AuthProviderKind), nil
+}
+
 type EntryKind string
 
 const (
@@ -283,6 +325,20 @@ type Account struct {
 	SortOrder    int32              `json:"sort_order"`
 	ArchivedAt   pgtype.Timestamptz `json:"archived_at"`
 	CreatedAt    time.Time          `json:"created_at"`
+}
+
+type AuthProvider struct {
+	Name            string           `json:"name"`
+	Kind            AuthProviderKind `json:"kind"`
+	DisplayName     string           `json:"display_name"`
+	Issuer          pgtype.Text      `json:"issuer"`
+	ClientID        string           `json:"client_id"`
+	ClientSecretEnc []byte           `json:"client_secret_enc"`
+	Scopes          []string         `json:"scopes"`
+	TrustEmail      bool             `json:"trust_email"`
+	Enabled         bool             `json:"enabled"`
+	CreatedAt       time.Time        `json:"created_at"`
+	UpdatedAt       time.Time        `json:"updated_at"`
 }
 
 type Currency struct {

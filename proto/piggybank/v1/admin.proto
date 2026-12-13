@@ -4,6 +4,7 @@ package piggybank.v1;
 
 option go_package = "github.com/dusansimic/piggy-bank/backend/internal/gen/piggybank/v1;piggybankv1";
 
+import "google/protobuf/timestamp.proto";
 import "piggybank/v1/auth.proto";
 
 // AdminService is for admin users only. Others get PermissionDenied.
@@ -14,6 +15,23 @@ service AdminService {
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
   // RevokeSession deletes any session. Errors: NotFound.
   rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+  // CreateUser makes a regular user with a password, an invite, or both.
+  // Errors: InvalidArgument, AlreadyExists.
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // InviteIdentity invites an OAuth email for an existing user.
+  // Errors: InvalidArgument, NotFound, AlreadyExists.
+  rpc InviteIdentity(InviteIdentityRequest) returns (InviteIdentityResponse);
+  // ListIdentityProviders returns env and database providers.
+  rpc ListIdentityProviders(ListIdentityProvidersRequest) returns (ListIdentityProvidersResponse);
+  // CreateIdentityProvider adds a provider. Errors: InvalidArgument, AlreadyExists, FailedPrecondition.
+  rpc CreateIdentityProvider(CreateIdentityProviderRequest) returns (CreateIdentityProviderResponse);
+  // UpdateIdentityProvider changes a database provider. Errors: InvalidArgument, NotFound, FailedPrecondition.
+  rpc UpdateIdentityProvider(UpdateIdentityProviderRequest) returns (UpdateIdentityProviderResponse);
+  // DeleteIdentityProvider removes a provider and its identities.
+  // Errors: NotFound, FailedPrecondition.
+  rpc DeleteIdentityProvider(DeleteIdentityProviderRequest) returns (DeleteIdentityProviderResponse);
+  // TestIdentityProvider checks that an OIDC issuer can be discovered.
+  rpc TestIdentityProvider(TestIdentityProviderRequest) returns (TestIdentityProviderResponse);
 }
 
 message ListUsersRequest {}
@@ -36,3 +54,127 @@ message RevokeSessionRequest {
 }
 
 message RevokeSessionResponse {}
+
+// IdentityInvite allows one OAuth email to log in as a user.
+message IdentityInvite {
+  string provider = 1;
+  string email = 2;
+}
+
+message CreateUserRequest {
+  // 2-64 characters of A-Z a-z 0-9 . _ -
+  string username = 1;
+  // Empty means no password. Then an invite is required.
+  string password = 2;
+  // IANA time zone. Required.
+  string timezone = 3;
+  // 0..6. Unset means 1 (Monday).
+  optional int32 week_start = 4;
+  // Optional.
+  IdentityInvite invite = 5;
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message InviteIdentityRequest {
+  string user_id = 1;
+  IdentityInvite invite = 2;
+}
+
+message InviteIdentityResponse {}
+
+enum IdentityProviderKind {
+  IDENTITY_PROVIDER_KIND_UNSPECIFIED = 0;
+  IDENTITY_PROVIDER_KIND_OIDC = 1;
+  IDENTITY_PROVIDER_KIND_GOOGLE = 2;
+}
+
+enum IdentityProviderSource {
+  IDENTITY_PROVIDER_SOURCE_UNSPECIFIED = 0;
+  IDENTITY_PROVIDER_SOURCE_ENV = 1;
+  IDENTITY_PROVIDER_SOURCE_DATABASE = 2;
+}
+
+// IdentityProvider never has the client secret.
+message IdentityProvider {
+  string name = 1;
+  IdentityProviderKind kind = 2;
+  IdentityProviderSource source = 3;
+  // Effective name, with the default filled in.
+  string display_name = 4;
+  string issuer = 5;
+  string client_id = 6;
+  repeated string scopes = 7;
+  bool trust_email = 8;
+  // Env providers are always enabled.
+  bool enabled = 9;
+  // PUBLIC_URL + /auth/<name>/callback
+  string callback_url = 10;
+  int32 linked_users = 11;
+  int32 pending_invites = 12;
+  // Empty means loaded OK (or disabled).
+  string load_error = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+message ListIdentityProvidersRequest {}
+
+message ListIdentityProvidersResponse {
+  // Env and database providers, sorted by name.
+  repeated IdentityProvider providers = 1;
+  // For the callback URL preview in the form.
+  string public_url = 2;
+  // Empty means create and update are allowed.
+  string management_disabled_reason = 3;
+}
+
+message IdentityProviderInput {
+  // Create: the new key. Update: selects the row. Cannot change.
+  string name = 1;
+  // Create only. Update must send the same value.
+  IdentityProviderKind kind = 2;
+  string display_name = 3;
+  string issuer = 4;
+  string client_id = 5;
+  // Create: required. Update: empty keeps the stored secret.
+  string client_secret = 6;
+  // OIDC only. Empty means openid email profile.
+  repeated string scopes = 7;
+  bool trust_email = 8;
+  bool enabled = 9;
+}
+
+message CreateIdentityProviderRequest {
+  IdentityProviderInput provider = 1;
+}
+
+message CreateIdentityProviderResponse {
+  IdentityProvider provider = 1;
+}
+
+message UpdateIdentityProviderRequest {
+  IdentityProviderInput provider = 1;
+}
+
+message UpdateIdentityProviderResponse {
+  IdentityProvider provider = 1;
+}
+
+message DeleteIdentityProviderRequest {
+  string name = 1;
+}
+
+message DeleteIdentityProviderResponse {
+  int32 removed_identities = 1;
+}
+
+message TestIdentityProviderRequest {
+  string issuer = 1;
+}
+
+message TestIdentityProviderResponse {
+  bool ok = 1;
+  string message = 2;
+}

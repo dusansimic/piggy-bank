@@ -2,17 +2,19 @@
 // @generated from file piggybank/v1/admin.proto (package piggybank.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Session, User } from "./auth_pb";
 import { file_piggybank_v1_auth } from "./auth_pb";
-import type { Message } from "@bufbuild/protobuf";
+import type { Message, UnknownEnum } from "@bufbuild/protobuf";
 
 /**
  * Describes the file piggybank/v1/admin.proto.
  */
 export const file_piggybank_v1_admin: GenFile = /*@__PURE__*/
-  fileDesc("ChhwaWdneWJhbmsvdjEvYWRtaW4ucHJvdG8SDHBpZ2d5YmFuay52MSISChBMaXN0VXNlcnNSZXF1ZXN0IjYKEUxpc3RVc2Vyc1Jlc3BvbnNlEiEKBXVzZXJzGAEgAygLMhIucGlnZ3liYW5rLnYxLlVzZXIiJgoTTGlzdFNlc3Npb25zUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJIj8KFExpc3RTZXNzaW9uc1Jlc3BvbnNlEicKCHNlc3Npb25zGAEgAygLMhUucGlnZ3liYW5rLnYxLlNlc3Npb24iKgoUUmV2b2tlU2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSIXChVSZXZva2VTZXNzaW9uUmVzcG9uc2UyjQIKDEFkbWluU2VydmljZRJMCglMaXN0VXNlcnMSHi5waWdneWJhbmsudjEuTGlzdFVzZXJzUmVxdWVzdBofLnBpZ2d5YmFuay52MS5MaXN0VXNlcnNSZXNwb25zZRJVCgxMaXN0U2Vzc2lvbnMSIS5waWdneWJhbmsudjEuTGlzdFNlc3Npb25zUmVxdWVzdBoiLnBpZ2d5YmFuay52MS5MaXN0U2Vzc2lvbnNSZXNwb25zZRJYCg1SZXZva2VTZXNzaW9uEiIucGlnZ3liYW5rLnYxLlJldm9rZVNlc3Npb25SZXF1ZXN0GiMucGlnZ3liYW5rLnYxLlJldm9rZVNlc3Npb25SZXNwb25zZUJQWk5naXRodWIuY29tL2R1c2Fuc2ltaWMvcGlnZ3ktYmFuay9iYWNrZW5kL2ludGVybmFsL2dlbi9waWdneWJhbmsvdjE7cGlnZ3liYW5rdjFiBnByb3RvMw", [file_piggybank_v1_auth]);
+  fileDesc("ChhwaWdneWJhbmsvdjEvYWRtaW4ucHJvdG8SDHBpZ2d5YmFuay52MSISChBMaXN0VXNlcnNSZXF1ZXN0IjYKEUxpc3RVc2Vyc1Jlc3BvbnNlEiEKBXVzZXJzGAEgAygLMhIucGlnZ3liYW5rLnYxLlVzZXIiJgoTTGlzdFNlc3Npb25zUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJIj8KFExpc3RTZXNzaW9uc1Jlc3BvbnNlEicKCHNlc3Npb25zGAEgAygLMhUucGlnZ3liYW5rLnYxLlNlc3Npb24iKgoUUmV2b2tlU2Vzc2lvblJlcXVlc3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSIXChVSZXZva2VTZXNzaW9uUmVzcG9uc2UiMQoOSWRlbnRpdHlJbnZpdGUSEAoIcHJvdmlkZXIYASABKAkSDQoFZW1haWwYAiABKAkinwEKEUNyZWF0ZVVzZXJSZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhAKCHRpbWV6b25lGAMgASgJEhcKCndlZWtfc3RhcnQYBCABKAVIAIgBARIsCgZpbnZpdGUYBSABKAsyHC5waWdneWJhbmsudjEuSWRlbnRpdHlJbnZpdGVCDQoLX3dlZWtfc3RhcnQiNgoSQ3JlYXRlVXNlclJlc3BvbnNlEiAKBHVzZXIYASABKAsyEi5waWdneWJhbmsudjEuVXNlciJWChVJbnZpdGVJZGVudGl0eVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIsCgZpbnZpdGUYAiABKAsyHC5waWdneWJhbmsudjEuSWRlbnRpdHlJbnZpdGUiGAoWSW52aXRlSWRlbnRpdHlSZXNwb25zZSKAAwoQSWRlbnRpdHlQcm92aWRlchIMCgRuYW1lGAEgASgJEjAKBGtpbmQYAiABKA4yIi5waWdneWJhbmsudjEuSWRlbnRpdHlQcm92aWRlcktpbmQSNAoGc291cmNlGAMgASgOMiQucGlnZ3liYW5rLnYxLklkZW50aXR5UHJvdmlkZXJTb3VyY2USFAoMZGlzcGxheV9uYW1lGAQgASgJEg4KBmlzc3VlchgFIAEoCRIRCgljbGllbnRfaWQYBiABKAkSDgoGc2NvcGVzGAcgAygJEhMKC3RydXN0X2VtYWlsGAggASgIEg8KB2VuYWJsZWQYCSABKAgSFAoMY2FsbGJhY2tfdXJsGAogASgJEhQKDGxpbmtlZF91c2VycxgLIAEoBRIXCg9wZW5kaW5nX2ludml0ZXMYDCABKAUSEgoKbG9hZF9lcnJvchgNIAEoCRIuCgp1cGRhdGVkX2F0GA4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIeChxMaXN0SWRlbnRpdHlQcm92aWRlcnNSZXF1ZXN0IooBCh1MaXN0SWRlbnRpdHlQcm92aWRlcnNSZXNwb25zZRIxCglwcm92aWRlcnMYASADKAsyHi5waWdneWJhbmsudjEuSWRlbnRpdHlQcm92aWRlchISCgpwdWJsaWNfdXJsGAIgASgJEiIKGm1hbmFnZW1lbnRfZGlzYWJsZWRfcmVhc29uGAMgASgJIt0BChVJZGVudGl0eVByb3ZpZGVySW5wdXQSDAoEbmFtZRgBIAEoCRIwCgRraW5kGAIgASgOMiIucGlnZ3liYW5rLnYxLklkZW50aXR5UHJvdmlkZXJLaW5kEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIOCgZpc3N1ZXIYBCABKAkSEQoJY2xpZW50X2lkGAUgASgJEhUKDWNsaWVudF9zZWNyZXQYBiABKAkSDgoGc2NvcGVzGAcgAygJEhMKC3RydXN0X2VtYWlsGAggASgIEg8KB2VuYWJsZWQYCSABKAgiVgodQ3JlYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QSNQoIcHJvdmlkZXIYASABKAsyIy5waWdneWJhbmsudjEuSWRlbnRpdHlQcm92aWRlcklucHV0IlIKHkNyZWF0ZUlkZW50aXR5UHJvdmlkZXJSZXNwb25zZRIwCghwcm92aWRlchgBIAEoCzIeLnBpZ2d5YmFuay52MS5JZGVudGl0eVByb3ZpZGVyIlYKHVVwZGF0ZUlkZW50aXR5UHJvdmlkZXJSZXF1ZXN0EjUKCHByb3ZpZGVyGAEgASgLMiMucGlnZ3liYW5rLnYxLklkZW50aXR5UHJvdmlkZXJJbnB1dCJSCh5VcGRhdGVJZGVudGl0eVByb3ZpZGVyUmVzcG9uc2USMAoIcHJvdmlkZXIYASABKAsyHi5waWdneWJhbmsudjEuSWRlbnRpdHlQcm92aWRlciItCh1EZWxldGVJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBIMCgRuYW1lGAEgASgJIjwKHkRlbGV0ZUlkZW50aXR5UHJvdmlkZXJSZXNwb25zZRIaChJyZW1vdmVkX2lkZW50aXRpZXMYASABKAUiLQobVGVzdElkZW50aXR5UHJvdmlkZXJSZXF1ZXN0Eg4KBmlzc3VlchgBIAEoCSI7ChxUZXN0SWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEgoKAm9rGAEgASgIEg8KB21lc3NhZ2UYAiABKAkqggEKFElkZW50aXR5UHJvdmlkZXJLaW5kEiYKIklERU5USVRZX1BST1ZJREVSX0tJTkRfVU5TUEVDSUZJRUQQABIfChtJREVOVElUWV9QUk9WSURFUl9LSU5EX09JREMQARIhCh1JREVOVElUWV9QUk9WSURFUl9LSU5EX0dPT0dMRRACKosBChZJZGVudGl0eVByb3ZpZGVyU291cmNlEigKJElERU5USVRZX1BST1ZJREVSX1NPVVJDRV9VTlNQRUNJRklFRBAAEiAKHElERU5USVRZX1BST1ZJREVSX1NPVVJDRV9FTlYQARIlCiFJREVOVElUWV9QUk9WSURFUl9TT1VSQ0VfREFUQUJBU0UQAjL7BwoMQWRtaW5TZXJ2aWNlEkwKCUxpc3RVc2VycxIeLnBpZ2d5YmFuay52MS5MaXN0VXNlcnNSZXF1ZXN0Gh8ucGlnZ3liYW5rLnYxLkxpc3RVc2Vyc1Jlc3BvbnNlElUKDExpc3RTZXNzaW9ucxIhLnBpZ2d5YmFuay52MS5MaXN0U2Vzc2lvbnNSZXF1ZXN0GiIucGlnZ3liYW5rLnYxLkxpc3RTZXNzaW9uc1Jlc3BvbnNlElgKDVJldm9rZVNlc3Npb24SIi5waWdneWJhbmsudjEuUmV2b2tlU2Vzc2lvblJlcXVlc3QaIy5waWdneWJhbmsudjEuUmV2b2tlU2Vzc2lvblJlc3BvbnNlEk8KCkNyZWF0ZVVzZXISHy5waWdneWJhbmsudjEuQ3JlYXRlVXNlclJlcXVlc3QaIC5waWdneWJhbmsudjEuQ3JlYXRlVXNlclJlc3BvbnNlElsKDkludml0ZUlkZW50aXR5EiMucGlnZ3liYW5rLnYxLkludml0ZUlkZW50aXR5UmVxdWVzdBokLnBpZ2d5YmFuay52MS5JbnZpdGVJZGVudGl0eVJlc3BvbnNlEnAKFUxpc3RJZGVudGl0eVByb3ZpZGVycxIqLnBpZ2d5YmFuay52MS5MaXN0SWRlbnRpdHlQcm92aWRlcnNSZXF1ZXN0GisucGlnZ3liYW5rLnYxLkxpc3RJZGVudGl0eVByb3ZpZGVyc1Jlc3BvbnNlEnMKFkNyZWF0ZUlkZW50aXR5UHJvdmlkZXISKy5waWdneWJhbmsudjEuQ3JlYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QaLC5waWdneWJhbmsudjEuQ3JlYXRlSWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEnMKFlVwZGF0ZUlkZW50aXR5UHJvdmlkZXISKy5waWdneWJhbmsudjEuVXBkYXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QaLC5waWdneWJhbmsudjEuVXBkYXRlSWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEnMKFkRlbGV0ZUlkZW50aXR5UHJvdmlkZXISKy5waWdneWJhbmsudjEuRGVsZXRlSWRlbnRpdHlQcm92aWRlclJlcXVlc3QaLC5waWdneWJhbmsudjEuRGVsZXRlSWRlbnRpdHlQcm92aWRlclJlc3BvbnNlEm0KFFRlc3RJZGVudGl0eVByb3ZpZGVyEikucGlnZ3liYW5rLnYxLlRlc3RJZGVudGl0eVByb3ZpZGVyUmVxdWVzdBoqLnBpZ2d5YmFuay52MS5UZXN0SWRlbnRpdHlQcm92aWRlclJlc3BvbnNlQlBaTmdpdGh1Yi5jb20vZHVzYW5zaW1pYy9waWdneS1iYW5rL2JhY2tlbmQvaW50ZXJuYWwvZ2VuL3BpZ2d5YmFuay92MTtwaWdneWJhbmt2MWIGcHJvdG8z", [file_google_protobuf_timestamp, file_piggybank_v1_auth]);
 
 /**
  * @generated from message piggybank.v1.ListUsersRequest
@@ -111,6 +113,535 @@ export const RevokeSessionResponseSchema: GenMessage<RevokeSessionResponse> = /*
   messageDesc(file_piggybank_v1_admin, 5);
 
 /**
+ * IdentityInvite allows one OAuth email to log in as a user.
+ *
+ * @generated from message piggybank.v1.IdentityInvite
+ */
+export type IdentityInvite = Message<"piggybank.v1.IdentityInvite"> & {
+  /**
+   * @generated from field: string provider = 1;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string email = 2;
+   */
+  email: string;
+};
+
+/**
+ * Describes the message piggybank.v1.IdentityInvite.
+ * Use `create(IdentityInviteSchema)` to create a new message.
+ */
+export const IdentityInviteSchema: GenMessage<IdentityInvite> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 6);
+
+/**
+ * @generated from message piggybank.v1.CreateUserRequest
+ */
+export type CreateUserRequest = Message<"piggybank.v1.CreateUserRequest"> & {
+  /**
+   * 2-64 characters of A-Z a-z 0-9 . _ -
+   *
+   * @generated from field: string username = 1;
+   */
+  username: string;
+
+  /**
+   * Empty means no password. Then an invite is required.
+   *
+   * @generated from field: string password = 2;
+   */
+  password: string;
+
+  /**
+   * IANA time zone. Required.
+   *
+   * @generated from field: string timezone = 3;
+   */
+  timezone: string;
+
+  /**
+   * 0..6. Unset means 1 (Monday).
+   *
+   * @generated from field: optional int32 week_start = 4;
+   */
+  weekStart?: number | undefined;
+
+  /**
+   * Optional.
+   *
+   * @generated from field: piggybank.v1.IdentityInvite invite = 5;
+   */
+  invite?: IdentityInvite | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.CreateUserRequest.
+ * Use `create(CreateUserRequestSchema)` to create a new message.
+ */
+export const CreateUserRequestSchema: GenMessage<CreateUserRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 7);
+
+/**
+ * @generated from message piggybank.v1.CreateUserResponse
+ */
+export type CreateUserResponse = Message<"piggybank.v1.CreateUserResponse"> & {
+  /**
+   * @generated from field: piggybank.v1.User user = 1;
+   */
+  user?: User | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.CreateUserResponse.
+ * Use `create(CreateUserResponseSchema)` to create a new message.
+ */
+export const CreateUserResponseSchema: GenMessage<CreateUserResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 8);
+
+/**
+ * @generated from message piggybank.v1.InviteIdentityRequest
+ */
+export type InviteIdentityRequest = Message<"piggybank.v1.InviteIdentityRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: piggybank.v1.IdentityInvite invite = 2;
+   */
+  invite?: IdentityInvite | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.InviteIdentityRequest.
+ * Use `create(InviteIdentityRequestSchema)` to create a new message.
+ */
+export const InviteIdentityRequestSchema: GenMessage<InviteIdentityRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 9);
+
+/**
+ * @generated from message piggybank.v1.InviteIdentityResponse
+ */
+export type InviteIdentityResponse = Message<"piggybank.v1.InviteIdentityResponse"> & {
+};
+
+/**
+ * Describes the message piggybank.v1.InviteIdentityResponse.
+ * Use `create(InviteIdentityResponseSchema)` to create a new message.
+ */
+export const InviteIdentityResponseSchema: GenMessage<InviteIdentityResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 10);
+
+/**
+ * IdentityProvider never has the client secret.
+ *
+ * @generated from message piggybank.v1.IdentityProvider
+ */
+export type IdentityProvider = Message<"piggybank.v1.IdentityProvider"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: piggybank.v1.IdentityProviderKind kind = 2;
+   */
+  kind: IdentityProviderKind;
+
+  /**
+   * @generated from field: piggybank.v1.IdentityProviderSource source = 3;
+   */
+  source: IdentityProviderSource;
+
+  /**
+   * Effective name, with the default filled in.
+   *
+   * @generated from field: string display_name = 4;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: string issuer = 5;
+   */
+  issuer: string;
+
+  /**
+   * @generated from field: string client_id = 6;
+   */
+  clientId: string;
+
+  /**
+   * @generated from field: repeated string scopes = 7;
+   */
+  scopes: string[];
+
+  /**
+   * @generated from field: bool trust_email = 8;
+   */
+  trustEmail: boolean;
+
+  /**
+   * Env providers are always enabled.
+   *
+   * @generated from field: bool enabled = 9;
+   */
+  enabled: boolean;
+
+  /**
+   * PUBLIC_URL + /auth/<name>/callback
+   *
+   * @generated from field: string callback_url = 10;
+   */
+  callbackUrl: string;
+
+  /**
+   * @generated from field: int32 linked_users = 11;
+   */
+  linkedUsers: number;
+
+  /**
+   * @generated from field: int32 pending_invites = 12;
+   */
+  pendingInvites: number;
+
+  /**
+   * Empty means loaded OK (or disabled).
+   *
+   * @generated from field: string load_error = 13;
+   */
+  loadError: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 14;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.IdentityProvider.
+ * Use `create(IdentityProviderSchema)` to create a new message.
+ */
+export const IdentityProviderSchema: GenMessage<IdentityProvider> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 11);
+
+/**
+ * @generated from message piggybank.v1.ListIdentityProvidersRequest
+ */
+export type ListIdentityProvidersRequest = Message<"piggybank.v1.ListIdentityProvidersRequest"> & {
+};
+
+/**
+ * Describes the message piggybank.v1.ListIdentityProvidersRequest.
+ * Use `create(ListIdentityProvidersRequestSchema)` to create a new message.
+ */
+export const ListIdentityProvidersRequestSchema: GenMessage<ListIdentityProvidersRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 12);
+
+/**
+ * @generated from message piggybank.v1.ListIdentityProvidersResponse
+ */
+export type ListIdentityProvidersResponse = Message<"piggybank.v1.ListIdentityProvidersResponse"> & {
+  /**
+   * Env and database providers, sorted by name.
+   *
+   * @generated from field: repeated piggybank.v1.IdentityProvider providers = 1;
+   */
+  providers: IdentityProvider[];
+
+  /**
+   * For the callback URL preview in the form.
+   *
+   * @generated from field: string public_url = 2;
+   */
+  publicUrl: string;
+
+  /**
+   * Empty means create and update are allowed.
+   *
+   * @generated from field: string management_disabled_reason = 3;
+   */
+  managementDisabledReason: string;
+};
+
+/**
+ * Describes the message piggybank.v1.ListIdentityProvidersResponse.
+ * Use `create(ListIdentityProvidersResponseSchema)` to create a new message.
+ */
+export const ListIdentityProvidersResponseSchema: GenMessage<ListIdentityProvidersResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 13);
+
+/**
+ * @generated from message piggybank.v1.IdentityProviderInput
+ */
+export type IdentityProviderInput = Message<"piggybank.v1.IdentityProviderInput"> & {
+  /**
+   * Create: the new key. Update: selects the row. Cannot change.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * Create only. Update must send the same value.
+   *
+   * @generated from field: piggybank.v1.IdentityProviderKind kind = 2;
+   */
+  kind: IdentityProviderKind;
+
+  /**
+   * @generated from field: string display_name = 3;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: string issuer = 4;
+   */
+  issuer: string;
+
+  /**
+   * @generated from field: string client_id = 5;
+   */
+  clientId: string;
+
+  /**
+   * Create: required. Update: empty keeps the stored secret.
+   *
+   * @generated from field: string client_secret = 6;
+   */
+  clientSecret: string;
+
+  /**
+   * OIDC only. Empty means openid email profile.
+   *
+   * @generated from field: repeated string scopes = 7;
+   */
+  scopes: string[];
+
+  /**
+   * @generated from field: bool trust_email = 8;
+   */
+  trustEmail: boolean;
+
+  /**
+   * @generated from field: bool enabled = 9;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message piggybank.v1.IdentityProviderInput.
+ * Use `create(IdentityProviderInputSchema)` to create a new message.
+ */
+export const IdentityProviderInputSchema: GenMessage<IdentityProviderInput> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 14);
+
+/**
+ * @generated from message piggybank.v1.CreateIdentityProviderRequest
+ */
+export type CreateIdentityProviderRequest = Message<"piggybank.v1.CreateIdentityProviderRequest"> & {
+  /**
+   * @generated from field: piggybank.v1.IdentityProviderInput provider = 1;
+   */
+  provider?: IdentityProviderInput | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.CreateIdentityProviderRequest.
+ * Use `create(CreateIdentityProviderRequestSchema)` to create a new message.
+ */
+export const CreateIdentityProviderRequestSchema: GenMessage<CreateIdentityProviderRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 15);
+
+/**
+ * @generated from message piggybank.v1.CreateIdentityProviderResponse
+ */
+export type CreateIdentityProviderResponse = Message<"piggybank.v1.CreateIdentityProviderResponse"> & {
+  /**
+   * @generated from field: piggybank.v1.IdentityProvider provider = 1;
+   */
+  provider?: IdentityProvider | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.CreateIdentityProviderResponse.
+ * Use `create(CreateIdentityProviderResponseSchema)` to create a new message.
+ */
+export const CreateIdentityProviderResponseSchema: GenMessage<CreateIdentityProviderResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 16);
+
+/**
+ * @generated from message piggybank.v1.UpdateIdentityProviderRequest
+ */
+export type UpdateIdentityProviderRequest = Message<"piggybank.v1.UpdateIdentityProviderRequest"> & {
+  /**
+   * @generated from field: piggybank.v1.IdentityProviderInput provider = 1;
+   */
+  provider?: IdentityProviderInput | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.UpdateIdentityProviderRequest.
+ * Use `create(UpdateIdentityProviderRequestSchema)` to create a new message.
+ */
+export const UpdateIdentityProviderRequestSchema: GenMessage<UpdateIdentityProviderRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 17);
+
+/**
+ * @generated from message piggybank.v1.UpdateIdentityProviderResponse
+ */
+export type UpdateIdentityProviderResponse = Message<"piggybank.v1.UpdateIdentityProviderResponse"> & {
+  /**
+   * @generated from field: piggybank.v1.IdentityProvider provider = 1;
+   */
+  provider?: IdentityProvider | undefined;
+};
+
+/**
+ * Describes the message piggybank.v1.UpdateIdentityProviderResponse.
+ * Use `create(UpdateIdentityProviderResponseSchema)` to create a new message.
+ */
+export const UpdateIdentityProviderResponseSchema: GenMessage<UpdateIdentityProviderResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 18);
+
+/**
+ * @generated from message piggybank.v1.DeleteIdentityProviderRequest
+ */
+export type DeleteIdentityProviderRequest = Message<"piggybank.v1.DeleteIdentityProviderRequest"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message piggybank.v1.DeleteIdentityProviderRequest.
+ * Use `create(DeleteIdentityProviderRequestSchema)` to create a new message.
+ */
+export const DeleteIdentityProviderRequestSchema: GenMessage<DeleteIdentityProviderRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 19);
+
+/**
+ * @generated from message piggybank.v1.DeleteIdentityProviderResponse
+ */
+export type DeleteIdentityProviderResponse = Message<"piggybank.v1.DeleteIdentityProviderResponse"> & {
+  /**
+   * @generated from field: int32 removed_identities = 1;
+   */
+  removedIdentities: number;
+};
+
+/**
+ * Describes the message piggybank.v1.DeleteIdentityProviderResponse.
+ * Use `create(DeleteIdentityProviderResponseSchema)` to create a new message.
+ */
+export const DeleteIdentityProviderResponseSchema: GenMessage<DeleteIdentityProviderResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 20);
+
+/**
+ * @generated from message piggybank.v1.TestIdentityProviderRequest
+ */
+export type TestIdentityProviderRequest = Message<"piggybank.v1.TestIdentityProviderRequest"> & {
+  /**
+   * @generated from field: string issuer = 1;
+   */
+  issuer: string;
+};
+
+/**
+ * Describes the message piggybank.v1.TestIdentityProviderRequest.
+ * Use `create(TestIdentityProviderRequestSchema)` to create a new message.
+ */
+export const TestIdentityProviderRequestSchema: GenMessage<TestIdentityProviderRequest> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 21);
+
+/**
+ * @generated from message piggybank.v1.TestIdentityProviderResponse
+ */
+export type TestIdentityProviderResponse = Message<"piggybank.v1.TestIdentityProviderResponse"> & {
+  /**
+   * @generated from field: bool ok = 1;
+   */
+  ok: boolean;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message piggybank.v1.TestIdentityProviderResponse.
+ * Use `create(TestIdentityProviderResponseSchema)` to create a new message.
+ */
+export const TestIdentityProviderResponseSchema: GenMessage<TestIdentityProviderResponse> = /*@__PURE__*/
+  messageDesc(file_piggybank_v1_admin, 22);
+
+/**
+ * @generated from enum piggybank.v1.IdentityProviderKind
+ */
+export const IdentityProviderKind = {
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED: 0,
+
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_KIND_OIDC = 1;
+   */
+  OIDC: 1,
+
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_KIND_GOOGLE = 2;
+   */
+  GOOGLE: 2,
+} as const;
+
+/**
+ * @generated from enum piggybank.v1.IdentityProviderKind
+ */
+export type IdentityProviderKind = (typeof IdentityProviderKind)[keyof typeof IdentityProviderKind] | UnknownEnum;
+
+/**
+ * Describes the enum piggybank.v1.IdentityProviderKind.
+ */
+export const IdentityProviderKindSchema: GenEnum<IdentityProviderKind> = /*@__PURE__*/
+  enumDesc(file_piggybank_v1_admin, 0);
+
+/**
+ * @generated from enum piggybank.v1.IdentityProviderSource
+ */
+export const IdentityProviderSource = {
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_SOURCE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED: 0,
+
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_SOURCE_ENV = 1;
+   */
+  ENV: 1,
+
+  /**
+   * @generated from enum value: IDENTITY_PROVIDER_SOURCE_DATABASE = 2;
+   */
+  DATABASE: 2,
+} as const;
+
+/**
+ * @generated from enum piggybank.v1.IdentityProviderSource
+ */
+export type IdentityProviderSource = (typeof IdentityProviderSource)[keyof typeof IdentityProviderSource] | UnknownEnum;
+
+/**
+ * Describes the enum piggybank.v1.IdentityProviderSource.
+ */
+export const IdentityProviderSourceSchema: GenEnum<IdentityProviderSource> = /*@__PURE__*/
+  enumDesc(file_piggybank_v1_admin, 1);
+
+/**
  * AdminService is for admin users only. Others get PermissionDenied.
  *
  * @generated from service piggybank.v1.AdminService
@@ -145,6 +676,79 @@ export const AdminService: GenService<{
     methodKind: "unary";
     input: typeof RevokeSessionRequestSchema;
     output: typeof RevokeSessionResponseSchema;
+  },
+  /**
+   * CreateUser makes a regular user with a password, an invite, or both.
+   * Errors: InvalidArgument, AlreadyExists.
+   *
+   * @generated from rpc piggybank.v1.AdminService.CreateUser
+   */
+  createUser: {
+    methodKind: "unary";
+    input: typeof CreateUserRequestSchema;
+    output: typeof CreateUserResponseSchema;
+  },
+  /**
+   * InviteIdentity invites an OAuth email for an existing user.
+   * Errors: InvalidArgument, NotFound, AlreadyExists.
+   *
+   * @generated from rpc piggybank.v1.AdminService.InviteIdentity
+   */
+  inviteIdentity: {
+    methodKind: "unary";
+    input: typeof InviteIdentityRequestSchema;
+    output: typeof InviteIdentityResponseSchema;
+  },
+  /**
+   * ListIdentityProviders returns env and database providers.
+   *
+   * @generated from rpc piggybank.v1.AdminService.ListIdentityProviders
+   */
+  listIdentityProviders: {
+    methodKind: "unary";
+    input: typeof ListIdentityProvidersRequestSchema;
+    output: typeof ListIdentityProvidersResponseSchema;
+  },
+  /**
+   * CreateIdentityProvider adds a provider. Errors: InvalidArgument, AlreadyExists, FailedPrecondition.
+   *
+   * @generated from rpc piggybank.v1.AdminService.CreateIdentityProvider
+   */
+  createIdentityProvider: {
+    methodKind: "unary";
+    input: typeof CreateIdentityProviderRequestSchema;
+    output: typeof CreateIdentityProviderResponseSchema;
+  },
+  /**
+   * UpdateIdentityProvider changes a database provider. Errors: InvalidArgument, NotFound, FailedPrecondition.
+   *
+   * @generated from rpc piggybank.v1.AdminService.UpdateIdentityProvider
+   */
+  updateIdentityProvider: {
+    methodKind: "unary";
+    input: typeof UpdateIdentityProviderRequestSchema;
+    output: typeof UpdateIdentityProviderResponseSchema;
+  },
+  /**
+   * DeleteIdentityProvider removes a provider and its identities.
+   * Errors: NotFound, FailedPrecondition.
+   *
+   * @generated from rpc piggybank.v1.AdminService.DeleteIdentityProvider
+   */
+  deleteIdentityProvider: {
+    methodKind: "unary";
+    input: typeof DeleteIdentityProviderRequestSchema;
+    output: typeof DeleteIdentityProviderResponseSchema;
+  },
+  /**
+   * TestIdentityProvider checks that an OIDC issuer can be discovered.
+   *
+   * @generated from rpc piggybank.v1.AdminService.TestIdentityProvider
+   */
+  testIdentityProvider: {
+    methodKind: "unary";
+    input: typeof TestIdentityProviderRequestSchema;
+    output: typeof TestIdentityProviderResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_piggybank_v1_admin, 0);

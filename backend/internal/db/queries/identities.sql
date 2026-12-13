@@ -33,3 +33,24 @@ SELECT count(*)::bigint FROM user_identities WHERE user_id = @user_id;
 
 -- name: DeleteIdentity :execrows
 DELETE FROM user_identities WHERE id = @id AND user_id = @user_id;
+
+-- name: CountIdentitiesByProvider :many
+-- linked = has a provider user id; invited = pending invite.
+SELECT provider,
+       (count(*) FILTER (WHERE provider_user_id IS NOT NULL))::bigint AS linked,
+       (count(*) FILTER (WHERE provider_user_id IS NULL))::bigint AS invited
+FROM user_identities
+GROUP BY provider;
+
+-- name: ListLockoutUsersForProvider :many
+-- Users who can log in only through this provider: no password, no other linked identity.
+-- The join takes linked identities and pending invites.
+SELECT u.username FROM users u
+JOIN user_identities i ON i.user_id = u.id AND i.provider = @provider
+WHERE u.password_hash IS NULL
+  AND NOT EXISTS (SELECT 1 FROM user_identities o
+                  WHERE o.user_id = u.id AND o.provider <> @provider AND o.provider_user_id IS NOT NULL)
+ORDER BY u.username;
+
+-- name: DeleteIdentitiesByProvider :execrows
+DELETE FROM user_identities WHERE provider = @provider;

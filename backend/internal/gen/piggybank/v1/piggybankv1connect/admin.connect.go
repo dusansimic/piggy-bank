@@ -30,6 +30,26 @@ const (
 	AdminServiceListSessionsProcedure = "/piggybank.v1.AdminService/ListSessions"
 	// AdminServiceRevokeSessionProcedure is the procedure name of the AdminService's RevokeSession RPC.
 	AdminServiceRevokeSessionProcedure = "/piggybank.v1.AdminService/RevokeSession"
+	// AdminServiceCreateUserProcedure is the procedure name of the AdminService's CreateUser RPC.
+	AdminServiceCreateUserProcedure = "/piggybank.v1.AdminService/CreateUser"
+	// AdminServiceInviteIdentityProcedure is the procedure name of the AdminService's InviteIdentity
+	// RPC.
+	AdminServiceInviteIdentityProcedure = "/piggybank.v1.AdminService/InviteIdentity"
+	// AdminServiceListIdentityProvidersProcedure is the procedure name of the AdminService's
+	// ListIdentityProviders RPC.
+	AdminServiceListIdentityProvidersProcedure = "/piggybank.v1.AdminService/ListIdentityProviders"
+	// AdminServiceCreateIdentityProviderProcedure is the procedure name of the AdminService's
+	// CreateIdentityProvider RPC.
+	AdminServiceCreateIdentityProviderProcedure = "/piggybank.v1.AdminService/CreateIdentityProvider"
+	// AdminServiceUpdateIdentityProviderProcedure is the procedure name of the AdminService's
+	// UpdateIdentityProvider RPC.
+	AdminServiceUpdateIdentityProviderProcedure = "/piggybank.v1.AdminService/UpdateIdentityProvider"
+	// AdminServiceDeleteIdentityProviderProcedure is the procedure name of the AdminService's
+	// DeleteIdentityProvider RPC.
+	AdminServiceDeleteIdentityProviderProcedure = "/piggybank.v1.AdminService/DeleteIdentityProvider"
+	// AdminServiceTestIdentityProviderProcedure is the procedure name of the AdminService's
+	// TestIdentityProvider RPC.
+	AdminServiceTestIdentityProviderProcedure = "/piggybank.v1.AdminService/TestIdentityProvider"
 )
 
 var (
@@ -54,6 +74,55 @@ var (
 			Procedure:  AdminServiceRevokeSessionProcedure,
 		}
 	})
+	adminServiceCreateUserSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("CreateUser"),
+			Procedure:  AdminServiceCreateUserProcedure,
+		}
+	})
+	adminServiceInviteIdentitySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("InviteIdentity"),
+			Procedure:  AdminServiceInviteIdentityProcedure,
+		}
+	})
+	adminServiceListIdentityProvidersSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("ListIdentityProviders"),
+			Procedure:  AdminServiceListIdentityProvidersProcedure,
+		}
+	})
+	adminServiceCreateIdentityProviderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("CreateIdentityProvider"),
+			Procedure:  AdminServiceCreateIdentityProviderProcedure,
+		}
+	})
+	adminServiceUpdateIdentityProviderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("UpdateIdentityProvider"),
+			Procedure:  AdminServiceUpdateIdentityProviderProcedure,
+		}
+	})
+	adminServiceDeleteIdentityProviderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("DeleteIdentityProvider"),
+			Procedure:  AdminServiceDeleteIdentityProviderProcedure,
+		}
+	})
+	adminServiceTestIdentityProviderSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_piggybank_v1_admin_proto.Services().ByName("AdminService").Methods().ByName("TestIdentityProvider"),
+			Procedure:  AdminServiceTestIdentityProviderProcedure,
+		}
+	})
 )
 
 // AdminServiceClient is a client for the piggybank.v1.AdminService service.
@@ -64,6 +133,23 @@ type AdminServiceClient interface {
 	ListSessions(context.Context, *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error)
 	// RevokeSession deletes any session. Errors: NotFound.
 	RevokeSession(context.Context, *v1.RevokeSessionRequest) (*v1.RevokeSessionResponse, error)
+	// CreateUser makes a regular user with a password, an invite, or both.
+	// Errors: InvalidArgument, AlreadyExists.
+	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
+	// InviteIdentity invites an OAuth email for an existing user.
+	// Errors: InvalidArgument, NotFound, AlreadyExists.
+	InviteIdentity(context.Context, *v1.InviteIdentityRequest) (*v1.InviteIdentityResponse, error)
+	// ListIdentityProviders returns env and database providers.
+	ListIdentityProviders(context.Context, *v1.ListIdentityProvidersRequest) (*v1.ListIdentityProvidersResponse, error)
+	// CreateIdentityProvider adds a provider. Errors: InvalidArgument, AlreadyExists, FailedPrecondition.
+	CreateIdentityProvider(context.Context, *v1.CreateIdentityProviderRequest) (*v1.CreateIdentityProviderResponse, error)
+	// UpdateIdentityProvider changes a database provider. Errors: InvalidArgument, NotFound, FailedPrecondition.
+	UpdateIdentityProvider(context.Context, *v1.UpdateIdentityProviderRequest) (*v1.UpdateIdentityProviderResponse, error)
+	// DeleteIdentityProvider removes a provider and its identities.
+	// Errors: NotFound, FailedPrecondition.
+	DeleteIdentityProvider(context.Context, *v1.DeleteIdentityProviderRequest) (*v1.DeleteIdentityProviderResponse, error)
+	// TestIdentityProvider checks that an OIDC issuer can be discovered.
+	TestIdentityProvider(context.Context, *v1.TestIdentityProviderRequest) (*v1.TestIdentityProviderResponse, error)
 }
 
 // NewAdminServiceClient constructs a client for the piggybank.v1.AdminService service. Multiple
@@ -80,6 +166,23 @@ type AdminServiceHandler interface {
 	ListSessions(context.Context, *v1.ListSessionsRequest) (*v1.ListSessionsResponse, error)
 	// RevokeSession deletes any session. Errors: NotFound.
 	RevokeSession(context.Context, *v1.RevokeSessionRequest) (*v1.RevokeSessionResponse, error)
+	// CreateUser makes a regular user with a password, an invite, or both.
+	// Errors: InvalidArgument, AlreadyExists.
+	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
+	// InviteIdentity invites an OAuth email for an existing user.
+	// Errors: InvalidArgument, NotFound, AlreadyExists.
+	InviteIdentity(context.Context, *v1.InviteIdentityRequest) (*v1.InviteIdentityResponse, error)
+	// ListIdentityProviders returns env and database providers.
+	ListIdentityProviders(context.Context, *v1.ListIdentityProvidersRequest) (*v1.ListIdentityProvidersResponse, error)
+	// CreateIdentityProvider adds a provider. Errors: InvalidArgument, AlreadyExists, FailedPrecondition.
+	CreateIdentityProvider(context.Context, *v1.CreateIdentityProviderRequest) (*v1.CreateIdentityProviderResponse, error)
+	// UpdateIdentityProvider changes a database provider. Errors: InvalidArgument, NotFound, FailedPrecondition.
+	UpdateIdentityProvider(context.Context, *v1.UpdateIdentityProviderRequest) (*v1.UpdateIdentityProviderResponse, error)
+	// DeleteIdentityProvider removes a provider and its identities.
+	// Errors: NotFound, FailedPrecondition.
+	DeleteIdentityProvider(context.Context, *v1.DeleteIdentityProviderRequest) (*v1.DeleteIdentityProviderResponse, error)
+	// TestIdentityProvider checks that an OIDC issuer can be discovered.
+	TestIdentityProvider(context.Context, *v1.TestIdentityProviderRequest) (*v1.TestIdentityProviderResponse, error)
 }
 
 // RegisterAdminServiceHandler registers svc as the piggybank.v1.AdminService implementation on
@@ -90,6 +193,13 @@ func RegisterAdminServiceHandler(server *connect.Server, svc AdminServiceHandler
 		connect.Method{Spec: adminServiceListUsersSpec(), Handler: adapter.listUsers},
 		connect.Method{Spec: adminServiceListSessionsSpec(), Handler: adapter.listSessions},
 		connect.Method{Spec: adminServiceRevokeSessionSpec(), Handler: adapter.revokeSession},
+		connect.Method{Spec: adminServiceCreateUserSpec(), Handler: adapter.createUser},
+		connect.Method{Spec: adminServiceInviteIdentitySpec(), Handler: adapter.inviteIdentity},
+		connect.Method{Spec: adminServiceListIdentityProvidersSpec(), Handler: adapter.listIdentityProviders},
+		connect.Method{Spec: adminServiceCreateIdentityProviderSpec(), Handler: adapter.createIdentityProvider},
+		connect.Method{Spec: adminServiceUpdateIdentityProviderSpec(), Handler: adapter.updateIdentityProvider},
+		connect.Method{Spec: adminServiceDeleteIdentityProviderSpec(), Handler: adapter.deleteIdentityProvider},
+		connect.Method{Spec: adminServiceTestIdentityProviderSpec(), Handler: adapter.testIdentityProvider},
 	)
 }
 
@@ -106,6 +216,34 @@ func (UnimplementedAdminServiceHandler) ListSessions(context.Context, *v1.ListSe
 
 func (UnimplementedAdminServiceHandler) RevokeSession(context.Context, *v1.RevokeSessionRequest) (*v1.RevokeSessionResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.RevokeSession is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.CreateUser is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) InviteIdentity(context.Context, *v1.InviteIdentityRequest) (*v1.InviteIdentityResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.InviteIdentity is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) ListIdentityProviders(context.Context, *v1.ListIdentityProvidersRequest) (*v1.ListIdentityProvidersResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.ListIdentityProviders is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) CreateIdentityProvider(context.Context, *v1.CreateIdentityProviderRequest) (*v1.CreateIdentityProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.CreateIdentityProvider is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) UpdateIdentityProvider(context.Context, *v1.UpdateIdentityProviderRequest) (*v1.UpdateIdentityProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.UpdateIdentityProvider is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) DeleteIdentityProvider(context.Context, *v1.DeleteIdentityProviderRequest) (*v1.DeleteIdentityProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.DeleteIdentityProvider is not implemented")
+}
+
+func (UnimplementedAdminServiceHandler) TestIdentityProvider(context.Context, *v1.TestIdentityProviderRequest) (*v1.TestIdentityProviderResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "piggybank.v1.AdminService.TestIdentityProvider is not implemented")
 }
 
 type adminServiceClient struct {
@@ -131,6 +269,62 @@ func (c *adminServiceClient) ListSessions(ctx context.Context, req *v1.ListSessi
 func (c *adminServiceClient) RevokeSession(ctx context.Context, req *v1.RevokeSessionRequest) (*v1.RevokeSessionResponse, error) {
 	var res v1.RevokeSessionResponse
 	if err := c.client.CallUnary(ctx, adminServiceRevokeSessionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) CreateUser(ctx context.Context, req *v1.CreateUserRequest) (*v1.CreateUserResponse, error) {
+	var res v1.CreateUserResponse
+	if err := c.client.CallUnary(ctx, adminServiceCreateUserSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) InviteIdentity(ctx context.Context, req *v1.InviteIdentityRequest) (*v1.InviteIdentityResponse, error) {
+	var res v1.InviteIdentityResponse
+	if err := c.client.CallUnary(ctx, adminServiceInviteIdentitySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) ListIdentityProviders(ctx context.Context, req *v1.ListIdentityProvidersRequest) (*v1.ListIdentityProvidersResponse, error) {
+	var res v1.ListIdentityProvidersResponse
+	if err := c.client.CallUnary(ctx, adminServiceListIdentityProvidersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) CreateIdentityProvider(ctx context.Context, req *v1.CreateIdentityProviderRequest) (*v1.CreateIdentityProviderResponse, error) {
+	var res v1.CreateIdentityProviderResponse
+	if err := c.client.CallUnary(ctx, adminServiceCreateIdentityProviderSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) UpdateIdentityProvider(ctx context.Context, req *v1.UpdateIdentityProviderRequest) (*v1.UpdateIdentityProviderResponse, error) {
+	var res v1.UpdateIdentityProviderResponse
+	if err := c.client.CallUnary(ctx, adminServiceUpdateIdentityProviderSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) DeleteIdentityProvider(ctx context.Context, req *v1.DeleteIdentityProviderRequest) (*v1.DeleteIdentityProviderResponse, error) {
+	var res v1.DeleteIdentityProviderResponse
+	if err := c.client.CallUnary(ctx, adminServiceDeleteIdentityProviderSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminServiceClient) TestIdentityProvider(ctx context.Context, req *v1.TestIdentityProviderRequest) (*v1.TestIdentityProviderResponse, error) {
+	var res v1.TestIdentityProviderResponse
+	if err := c.client.CallUnary(ctx, adminServiceTestIdentityProviderSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -168,6 +362,90 @@ func (h adminServiceHandler) revokeSession(ctx context.Context, _ connect.Spec, 
 		return err
 	}
 	res, err := h.svc.RevokeSession(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) createUser(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateUserRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateUser(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) inviteIdentity(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.InviteIdentityRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.InviteIdentity(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) listIdentityProviders(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListIdentityProvidersRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListIdentityProviders(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) createIdentityProvider(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateIdentityProviderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateIdentityProvider(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) updateIdentityProvider(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateIdentityProviderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateIdentityProvider(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) deleteIdentityProvider(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteIdentityProviderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteIdentityProvider(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminServiceHandler) testIdentityProvider(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.TestIdentityProviderRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.TestIdentityProvider(ctx, &req)
 	if err != nil {
 		return err
 	}
