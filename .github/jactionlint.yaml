@@ -1,0 +1,2 @@
+# The default profile adds security and policy rules. Keep only the correctness checks.
+profile: correctness

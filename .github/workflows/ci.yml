@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       # generate + git diff, fmt check, golangci-lint, buf lint, buf breaking (PR only),
-      # biome, tsc, actionlint, govulncheck
+      # biome, tsc, jactionlint, govulncheck
       - run: mise run ci:static
   unit:
     runs-on: ubuntu-26.04
