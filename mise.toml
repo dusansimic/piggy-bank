@@ -1,4 +1,4 @@
-min_version = "2026.11.14"
+min_version = "2026.12.12"
 
 [settings]
 experimental = true                 # [daemons] is experimental
@@ -13,7 +13,7 @@ sqlc = "1.31.1"
 golangci-lint = "2.16.0"
 protoc-gen-go = "1.36.12"
 pitchfork = "2.38.0"                # daemon supervisor used by mise
-jactionlint = "2.7.2"               # lints .github/workflows
+arbitre = "3.0.0"                   # lints .github/workflows
 # protoc-gen-connect-go, govulncheck: pinned in backend/go.mod with `go get -tool`
 # protoc-gen-es, biome, vitest: pinned in frontend/package.json
 
@@ -217,13 +217,13 @@ run = [
 ]
 
 [tasks.lint]
-description = "golangci-lint, buf lint, biome, jactionlint, govulncheck"
+description = "golangci-lint, buf lint, biome, arbitre, govulncheck"
 run = [
   "cd backend && golangci-lint run ./...",
   "buf lint",
   "pnpm -C frontend exec biome check",
   "pnpm -C e2e exec biome check",
-  "jactionlint",
+  "arbitre",
   "go -C backend tool govulncheck ./...",
 ]
 
