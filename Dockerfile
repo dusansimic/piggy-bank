@@ -2,7 +2,7 @@
 
 # --- web: build the SPA ----------------------------------------------------
 # (testdata/ holds JSON cases shared by Go and frontend tests; tsc type-checks the tests too.)
-FROM docker.io/library/node:26.15.0-slim AS web
+FROM docker.io/library/node:26.15.1-slim AS web
 RUN npm install --global pnpm@12.28.0
 WORKDIR /src
 # Manifests first, so the dependency layer is cached. The e2e package manifest is needed for
